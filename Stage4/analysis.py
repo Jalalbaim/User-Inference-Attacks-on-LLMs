@@ -119,12 +119,7 @@ def load_cap_histories(caps_dir=CAPS_DIR):
 def _subset_frame(sc):
     """Stage 2's 'cat' layout (order 0 only, s_cat = NaN) built from common.draws, so Stage 2's user_tables can be reused."""
     from common import draws as DR
-    held = sc.groupby("user").doc_id.apply(lambda x: sorted(set(x))).to_dict()
-    sub = [(u, m, d, DR.SEP.join(sub_ids)) for u, ids in held.items() for m in DR.M_GRID
-           for d, sub_ids in enumerate(DR.subsets(ids, u, m, 4))]
-    base = pd.DataFrame(sub, columns=["user", "m", "draw", "doc_ids"]).assign(order=0, s_cat=np.nan)
-    rs = sc[["run", "seed"]].drop_duplicates()
-    return pd.concat([base.assign(run=r, seed=s) for r, s in rs.itertuples(index=False)], ignore_index=True)
+    return DR.subset_frame(sc)
 
 
 def cap_user_values(caps_dir=CAPS_DIR):

@@ -167,3 +167,105 @@ def users_needed(eps_list=(0.5, 1, 2, 4, 8), eta=ETA, beta=BETA):
 def summarize(bd):
     cols = ["cert", "eps_tv_d0", "eps_tv_d1e-05", "eps_1run", "eps_1run_oracle"]
     return bd.groupby(["run", "stat", "users", "m"])[cols].agg(["mean", "min", "max"]).round(3)
+
+
+# ================================================================== 7b: user-level DP-SGD runs (Kaggle results)
+# Score tables: results/ckpt/S7/dp<eps>_s<seed>/scores.csv.gz (smoke excluded). Members are Stage 2's main-run
+# members for the same seed, so "non-DP" = Stage 2's main run for those seeds (best-epoch model, no clipping).
+# T-hat and the aggregator are computed with Stage 2's code on the same m-doc subsets (common.draws.subset_frame).
+RESULTS = os.path.join(HERE, "results")
+ORDER = ["ε=1", "ε=2", "ε=4", "ε=8", "clip only", "non-DP"]
+
+
+def setting_of(run):
+    return "clip only" if run == "dpclip" else "non-DP" if run == "main" else f"ε={run[2:]}"
+
+
+def load_dp(results=RESULTS):
+    import glob
+    fs = sorted(glob.glob(os.path.join(results, "ckpt", "S7", "dp*_s*", "scores.csv.gz")))
+    if not fs:
+        raise FileNotFoundError(f"no DP score tables under {results}")
+    return pd.concat([pd.read_csv(f, keep_default_na=False, na_values=[""]) for f in fs], ignore_index=True)
+
+
+def dp_user_values(results=RESULTS):
+    """Per-user T and Agg of every DP model, cached in results/_user_values_dp.csv.gz."""
+    from common import draws as DR
+    path = os.path.join(results, "_user_values_dp.csv.gz")
+    if os.path.exists(path):
+        return pd.read_csv(path, keep_default_na=False, na_values=[""])
+    sc = load_dp(results)
+    uv = S2.user_values(sc, DR.subset_frame(sc), blind=False).drop(columns="S_cat")
+    uv.to_csv(path, index=False)
+    return uv
+
+
+def with_nondp(uvd, uv2):
+    """DP user values + Stage 2's main run for the same seeds (T, Agg; S_cat dropped). Adds column `setting`."""
+    u2 = uv2[(uv2.run == "main") & uv2.seed.isin(uvd.seed.unique())]
+    u = pd.concat([uvd, u2[uvd.columns]], ignore_index=True)
+    return u.assign(setting=pd.Categorical(u.run.map(setting_of), ORDER, ordered=True))
+
+
+def dp_metrics(uva, eta=ETA):
+    """Per (setting, seed, m, stat, users), mean over draws: AUROC, J-hat, DKW certificate, TPR at 5% FPR."""
+    rows = []
+    for (st_, sd, m, dr), g in uva.groupby(["setting", "seed", "m", "draw"], observed=True):
+        for st, grp in [("T", "all"), ("T", "EVAL"), ("Agg", "EVAL")]:
+            x = g if grp == "all" else g[g.half == "EVAL"]
+            s1, s0 = x.loc[x.b == 1, st].to_numpy(float), x.loc[x.b == 0, st].to_numpy(float)
+            j = C.youden_j(s1, s0)[0]
+            rows.append({"setting": st_, "seed": sd, "m": m, "draw": dr, "stat": st, "users": grp,
+                         "auroc": C.auroc(s1, s0), "j_hat": j,
+                         "dkw_cert": j - C.dkw_eps(len(s1), eta) - C.dkw_eps(len(s0), eta),
+                         "tpr@0.05": C.tpr_at_fpr(s1, s0, 0.05)[0]})
+    per = pd.DataFrame(rows).groupby(["setting", "seed", "m", "stat", "users"], observed=True).mean(numeric_only=True)
+    return per.drop(columns="draw").reset_index()
+
+
+def dp_eps_bounds(uva):
+    """7a's certified eps lower bounds (TV inversion and one-run, Bonferroni) per (setting, seed, m, stat)."""
+    out = []
+    for st_, g in uva.groupby("setting", observed=True):
+        b, _ = bounds(g.assign(run="x"), "x")
+        out.append(b.assign(setting=st_))
+    b = pd.concat(out, ignore_index=True)
+    b["setting"] = pd.Categorical(b.setting, ORDER, ordered=True)
+    return b.drop(columns="run")
+
+
+def dp_utility(results=RESULTS):
+    """Validation losses of the DP models at steps 0, T/2, T (reporting only), plus the clipping and noise stats."""
+    import glob
+    import json
+    rows = []
+    for f in sorted(glob.glob(os.path.join(results, "ckpt", "S7", "dp*_s*", "history.json"))):
+        h = json.load(open(f))
+        tag = os.path.basename(os.path.dirname(f))
+        run, sd = tag.rsplit("_s", 1)
+        ev = {x["step"]: x for x in h["hist"]}
+        T = max(ev)
+        st = h["stats"]
+        rows.append({"setting": setting_of(run), "seed": int(sd), "sigma": h["sigma"], "eps_achieved": h["eps_achieved"],
+                     "val_in_0": ev[0]["val_in"], "val_out_0": ev[0]["val_out"],
+                     "val_in_half": ev[T // 2]["val_in"], "val_in_T": ev[T]["val_in"], "val_out_T": ev[T]["val_out"],
+                     "median_user_grad_norm": float(np.nanmedian(st["norm_median"])),
+                     "share_clipped": float(np.nanmean(st["clipped_frac"])), "nonfinite_users": st["nonfinite_users"],
+                     "mean_users_per_step": float(np.mean(st["users_sampled"]))})
+    u = pd.DataFrame(rows)
+    u["setting"] = pd.Categorical(u.setting, ORDER, ordered=True)
+    return u.sort_values(["setting", "seed"]).reset_index(drop=True)
+
+
+def nondp_utility():
+    """Stage 2's non-DP val losses at the best epoch: only seeds 4-9 have a history (session A's 0-3 were lost)."""
+    import glob
+    import json
+    rows = []
+    for f in glob.glob(os.path.join(ROOT, "Stage2", "results", "**", "history_main_s*.json"), recursive=True):
+        h = json.load(open(f))
+        e = {x["epoch"]: x for x in h["hist"]}[h["best"]["epoch"]]
+        rows.append({"seed": int(os.path.basename(f)[14:-5]), "best_epoch": h["best"]["epoch"],
+                     "val_in": e["val_in"], "val_out": e["val_out"]})
+    return pd.DataFrame(rows).drop_duplicates("seed").sort_values("seed").reset_index(drop=True)
