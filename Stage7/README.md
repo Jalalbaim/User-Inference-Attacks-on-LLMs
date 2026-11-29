@@ -1,7 +1,14 @@
 # Stage 7: user-level DP
 
 **7a status: DONE (2026-11-26), no GPU.** Certified lower bounds on user-level ε from the Stage 2 audits, plus the ceiling that 175 users puts on any such bound.
-**7b status: READY TO RUN on Kaggle (2026-11-27).** User-level DP-SGD fine-tuning; see the 7b section below.
+**7b status: RUN (2026-11-27), analysed 2026-11-28.** Results are in `results/` (15 models, 3 h 53 min, exit 0) and in `stage7.ipynb` section 7b.
+
+**7b result: utility collapses at every ε, including 8.**
+- **Utility:** the member validation loss gains 1–6% of the clipping-only gain.
+- **Audit:** AUROC ≈ 0.5, every certificate is negative, and every certified ε lower bound is 0. No DP run is refuted, but trivially, since the models learn almost nothing.
+- **Clipping only:** AUROC 0.79 vs 0.86 non-DP (T̂, all users, m = 32).
+- **Why:** the noise norm per step is σC√d ≈ 45,000 at ε = 8 (d = 125M), against at most about 41 for the summed clipped user gradients.
+- **Next:** a meaningful 7b needs fewer trainable parameters (LoRA or last layers), more steps or a higher learning rate, each with a matching non-DP baseline. To discuss.
 
 **Plan:** `docs/experiment_plan_enron_gptneo125m.md`, section 4 row 7.
 
@@ -62,8 +69,8 @@ One test per model (draw 0). The null run and the aggregator use EVAL users only
 | Learning rate | 5e-5 | Stage 2's value, not tuned (tuning would itself need privacy accounting) |
 | Seeds | 0, 1, 2 | |
 
-σ for 82–83 members: 25.0 (ε=1), 13.3 (ε=2), 7.2 (ε=4), 4.0 (ε=8). Noise std relative to the summed clipped gradients, per coordinate: σ/(q·n) ≈ 0.6, 0.32, 0.17, 0.10.
-**Expectation:** utility may collapse at small ε with only about 85 users. The clipping-only run separates the effect of clipping from the effect of noise.
+σ for 82–83 members: 25.0 (ε=1), 13.3 (ε=2), 7.2 (ε=4), 4.0 (ε=8). The logs also print σ/(q·n) ≈ 0.6 / 0.32 / 0.17 / 0.10 as "noise/signal". **That ratio is misleading:** it compares the noise per coordinate with the total signal norm. The norm ratio is σ√d/(q·n), about 1,000 at ε = 8.
+**Expectation (before the run):** utility may collapse at small ε with only about 85 users. **It collapsed at every ε.** The clipping-only run separates the effect of clipping from the effect of noise.
 
 **Kaggle** (GPU T4, Internet on):
 ```
@@ -78,3 +85,52 @@ One test per model (draw 0). The null run and the aggregator use EVAL users only
   - weights too, if `S7_KEEP_WEIGHTS=1`.
 
   Extract it into `Stage7/results/`.
+
+**Analysis code** (`analysis.py`, 7b part): `load_dp`, `dp_user_values` (cached in `results/_user_values_dp.csv.gz`), `with_nondp`, `dp_metrics`, `dp_eps_bounds`, `dp_utility`, `nondp_utility`. The m-doc subsets come from `common.draws.subset_frame`, which Stage 4 also uses now.
+
+## 7c: user-level DP-LoRA + canary users (Kaggle, GPU)
+**Status: READY (2026-11-29), not run on Kaggle yet.** `S7_PART=7c` is the default of `config.env`.
+
+**Why:** 7b learned nothing (noise norm ~1,000× the signal with 125M trainable weights). 7c makes two changes:
+1. **LoRA** (rank 8, α = 16, on `q_proj`, `v_proj`). Only d = 294,912 weights are trained, so √d is about 20× smaller. The base model is frozen and public.
+2. **500 synthetic canary users** (`canaries.py`). Each has a secret of 8 random single-token words. Its 8 training emails and 4 held-out emails all contain the secret; the templates are shared by all canaries. Inclusion is an independent fair coin per canary and seed. Canaries are the near-worst-case users for auditing the DP bound, and they raise the one-run ceiling (500 units).
+
+**Algorithm** (`train_lora.py`): the same user-level DP-Adam as 7b (Poisson sampling of users with rate q, clipping of whole users to C, Gaussian noise σC, fixed denominator q·n, Opacus RDP), on the LoRA weights only. Here n counts real and canary members (~82 + ~255).
+- **Per-user gradients:** computed exactly for many users in one backward pass, by hooks in each LoRA layer.
+  - Smoke runs check them against an ordinary per-user backward pass: max relative error 1.5e-7 (tiny model), 5.9e-5 (GPT-Neo).
+- **Settings:** ε ∈ {1, 2, 4, 8}, `inf` (clipping only), and `nodp` (no clipping, no noise: the non-DP LoRA baseline, with the same sampling, steps and optimizer).
+- **No model selection.** Validation losses at steps 0, T/2 and T (real members / non-members, canary members / non-members) are for reporting only.
+- **Resume** after a stop is bit-identical (tested).
+- **Outputs per model:** `scores.csv.gz` (real and canary held-out docs; column `canary`), `history.json` and `lora_final.pt` (~1 MB). The secrets are in `dp/canary_secrets.json`.
+
+**Defaults** (chosen 2026-11-29):
+
+| Setting | Value | Why |
+|---|---|---|
+| C | 0.1 | Below the median user gradient norm at init (0.23 real, 0.54 canary), so every user is clipped and no noise is wasted |
+| lr | 3e-4 | See the probe below |
+| q, T, δ, docs per user | 0.5, 150, 1e-5, 8 | As in 7b; σ is the same as in 7b (4.01 at ε = 8) |
+| Tokens per batch | 4096 | Peak 6.2 GB on the GPU; lower it on an out-of-memory error |
+
+**Learning-rate probe** (local RTX 3070, ε = 8, seed 0, before the Kaggle run):
+
+| lr | Member val NLL (step 0 → 150) | Non-member val NLL | Real-user AUROC | Canary AUROC |
+|---|---|---|---|---|
+| 1e-3 | 3.284 → 3.410 (diverges) | 3.483 → 3.543 | 0.46 | 0.49 |
+| 1e-4 | 3.284 → 3.274 | 3.483 → 3.474 | 0.53 | 0.49 |
+| 3e-4 | 3.284 → 3.254 | 3.483 → 3.453 | 0.51 | 0.48 |
+
+- **The ε = 8 model learns only general style:** members and non-members gain equally. No canary is memorized: the canary loss falls equally for members and non-members.
+- **Caveat:** choosing lr from this probe used member data (seed 0) and is not in the privacy accounting. It is a single choice among 3 values.
+- **Open:** whether the non-DP LoRA run memorizes the canaries (the Kaggle run answers it). If it does not, the canaries are too weak.
+
+**Runtime:** 23 min per model on the RTX 3070 (8.5 s/step). Expect about 30–45 min on a T4, so 18 models take about 9–13 h, probably 2 sessions.
+
+**Kaggle** (GPU T4, Internet on):
+```
+!curl -sSLO https://raw.githubusercontent.com/Jalalbaim/User-Inference-Attacks-on-LLMs/master/kaggle/run_kaggle.sh && bash run_kaggle.sh S7 S7_SMOKE=1 SEEDS="0"
+!bash run_kaggle.sh S7
+```
+To resume, Save Version, attach that version's output as an input, and run the same command. Finished models are skipped.
+
+**Analysis** (`analysis.py`, 7c section): unzip the results into `Stage7/results_7c/`. The functions are `load_lora`, `lora_user_values` (real users, Stage 2's statistics), `canary_values`, `canary_bounds` (AUROC, DKW, ε_TV, one-run ε over a 14-pair grid with k up to 500, Bonferroni) and `lora_utility`.

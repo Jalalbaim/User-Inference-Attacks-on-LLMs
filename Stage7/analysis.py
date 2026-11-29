@@ -269,3 +269,108 @@ def nondp_utility():
         rows.append({"seed": int(os.path.basename(f)[14:-5]), "best_epoch": h["best"]["epoch"],
                      "val_in": e["val_in"], "val_out": e["val_out"]})
     return pd.DataFrame(rows).drop_duplicates("seed").sort_values("seed").reset_index(drop=True)
+
+
+# ====================================================================== 7c: DP-LoRA + canary users
+# Results of S7 with S7_PART=7c unzipped into Stage7/results_7c/ (ckpt/S7/lora_*_s*/...).
+RESULTS_C = os.path.join(HERE, "results_7c")
+K_GRID_C = (10, 20, 50, 100, 200, 300, 500)       # canaries: up to 500 guesses
+GRID_C = [(r, k) for r in RULES for k in K_GRID_C]  # pre-registered (2026-11-29); |GRID_C| = 14, Bonferroni
+
+
+def setting_of_c(run):
+    return {"lora_nodp": "non-DP", "lora_clip": "clip only"}.get(run, f"ε={run[len('lora_dp'):]}")
+
+
+def _cat(df, col="setting"):
+    df[col] = pd.Categorical(df[col], ORDER, ordered=True)
+    return df
+
+
+def load_lora(results=RESULTS_C):
+    """All 7c score tables (real + canary held-out docs). Smoke runs (ckpt/S7/smoke/) are not matched."""
+    import glob
+    fs = sorted(glob.glob(os.path.join(results, "ckpt", "S7", "lora_*_s*", "scores.csv.gz")))
+    if not fs:
+        raise FileNotFoundError(f"no 7c score tables under {results}")
+    sc = pd.concat([pd.read_csv(f, keep_default_na=False, na_values=[""]) for f in fs], ignore_index=True)
+    return _cat(sc.assign(setting=sc.run.map(setting_of_c)))
+
+
+def lora_user_values(results=RESULTS_C):
+    """Real users: per-user T and Agg (Stage 2's statistics and m-doc subsets), cached in
+    results_7c/_user_values_lora.csv.gz. Column `setting` added."""
+    from common import draws as DR
+    path = os.path.join(results, "_user_values_lora.csv.gz")
+    if os.path.exists(path):
+        uv = pd.read_csv(path, keep_default_na=False, na_values=[""])
+    else:
+        sc = load_lora(results)
+        sc = sc[sc.canary == 0].drop(columns=["canary", "setting"])
+        uv = S2.user_values(sc, DR.subset_frame(sc), blind=False).drop(columns="S_cat")
+        uv.to_csv(path, index=False)
+    return _cat(uv.assign(setting=uv.run.map(setting_of_c)))
+
+
+def canary_values(sc):
+    """Canaries: one value per (setting, seed, canary) = mean s(x) over its held-out docs (all of them)."""
+    c = sc[sc.canary == 1]
+    v = c.groupby(["setting", "seed", "user"], observed=True).agg(b=("b", "first"), T=("s", "mean")).reset_index()
+    return v
+
+
+def canary_bounds(cv, eta=ETA, beta=BETA):
+    """Per (setting, seed): AUROC, J-hat, DKW certificate, eps_TV (delta 0 and 1e-5) and the one-run eps (pure eps,
+    Bonferroni over GRID_C; oracle = best pair post hoc, NOT valid). Canary coins: independent fair coins."""
+    rows = []
+    bonf = beta / len(GRID_C)
+    for (st_, sd), g in cv.groupby(["setting", "seed"], observed=True):
+        s, b = g["T"].to_numpy(float), g["b"].to_numpy(int)
+        s1, s0 = s[b == 1], s[b == 0]
+        cert = C.dkw_certificate(s1, s0, eta)
+        r = {"setting": st_, "seed": sd, "n1": len(s1), "n0": len(s0), "auroc": C.auroc(s1, s0),
+             "j_hat": C.youden_j(s1, s0)[0], "cert": cert, "tpr@0.05": C.tpr_at_fpr(s1, s0, 0.05)[0]}
+        for d in DELTAS:
+            r[f"eps_tv_d{d:g}"] = eps_from_adv(cert, d)
+        best, orc = (0.0, None), (0.0, None)
+        for rule, k in GRID_C:
+            gg = guesses(s, b, rule, k)
+            if gg is None:
+                continue
+            kk, v = gg
+            e, eo = eps_one_run(kk, v, bonf), eps_one_run(kk, v, beta)
+            if e > best[0]:
+                best = (e, f"{rule}{kk}:{v}")
+            if eo > orc[0]:
+                orc = (eo, f"{rule}{kk}:{v}")
+        r.update(eps_1run=best[0], pick_1run=best[1], eps_1run_oracle=orc[0], pick_oracle=orc[1])
+        rows.append(r)
+    return _cat(pd.DataFrame(rows)).sort_values(["setting", "seed"]).reset_index(drop=True)
+
+
+def lora_utility(results=RESULTS_C):
+    """Per model: validation NLL of real members / non-members and canary held-out NLL (members / non-members) at
+    steps 0, T/2, T (reporting only), sigma, eps, gradient-norm and clipping stats."""
+    import glob
+    import json
+    rows = []
+    for f in sorted(glob.glob(os.path.join(results, "ckpt", "S7", "lora_*_s*", "history.json"))):
+        h = json.load(open(f))
+        run, sd = os.path.basename(os.path.dirname(f)).rsplit("_s", 1)
+        ev = {x["step"]: x for x in h["hist"]}
+        T = max(ev)
+        st = h["stats"]
+        r = {"setting": setting_of_c(run), "seed": int(sd), "sigma": h["sigma"], "eps_achieved": h["eps_achieved"],
+             "n_real": h["n_real_members"], "n_canary": h["n_canary_members"], "d": h["n_trainable"]}
+        for k in ("val_in", "val_out", "canary_in", "canary_out"):
+            r.update({f"{k}_0": ev[0][k], f"{k}_half": ev[T // 2][k], f"{k}_T": ev[T][k]})
+        r.update(median_norm_real=float(np.nanmedian(st["norm_median_real"])),
+                 median_norm_canary=float(np.nanmedian(st["norm_median_canary"])),
+                 share_clipped=float(np.nanmean(st["clipped_frac"])), nonfinite_users=st["nonfinite_users"],
+                 s_per_step=float(np.mean(st["s_per_step"])))
+        rows.append(r)
+    u = _cat(pd.DataFrame(rows))
+    u["gain_real"] = u.val_in_0 - u.val_in_T              # member val NLL decrease
+    u["gap_real"] = u.val_out_T - u.val_in_T              # generalization gap at T
+    u["gap_canary"] = u.canary_out_T - u.canary_in_T      # canary memorization gap at T
+    return u.sort_values(["setting", "seed"]).reset_index(drop=True)
