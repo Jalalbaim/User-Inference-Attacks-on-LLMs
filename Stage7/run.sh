@@ -20,12 +20,12 @@ if [ "${S7_SMOKE:-0}" = 1 ]; then EXTRA="--smoke"; fi
 if [ "${S7_TINY:-0}" = 1 ]; then EXTRA="$EXTRA --tiny"; fi
 case "${S7_PART:-7c}" in
 7c)
-    echo "[S7] part 7c: DP-LoRA + ${S7C_CANARIES} canaries, settings '${S7C_EPS}', seeds '${UIA_SEEDS}'"
+    echo "[S7] part 7c: DP-LoRA (lr ${S7C_LR}) + ${S7C_CANARIES} ${S7C_CANARY_STYLE} canaries, settings '${S7C_EPS}', seeds '${UIA_SEEDS}'"
     # shellcheck disable=SC2086
     "$PYTHON" train_lora.py --seeds "$UIA_SEEDS" --eps "$S7C_EPS" --delta "$S7_DELTA" --q "$S7_Q" --steps "$S7_STEPS" \
         --clip "$S7C_CLIP" --docs-per-user "$S7_DOCS_PER_USER" --lr "$S7C_LR" --lora-r "$S7C_LORA_R" \
         --lora-alpha "$S7C_LORA_ALPHA" --lora-targets "$S7C_LORA_TARGETS" --canaries "$S7C_CANARIES" \
-        --tokens-per-batch "$S7C_TOKENS_PER_BATCH" --model "$S7_MODEL" --max-len "$S7_MAXLEN" \
+        --canary-style "$S7C_CANARY_STYLE" --tokens-per-batch "$S7C_TOKENS_PER_BATCH" --model "$S7_MODEL" --max-len "$S7_MAXLEN" \
         --ckpt "$UIA_CKPT_DIR" --out "$UIA_OUT_DIR/dp" $EXTRA
     ;;
 diag)

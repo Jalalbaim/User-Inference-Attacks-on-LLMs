@@ -140,7 +140,7 @@ To resume, Save Version, attach that version's output as an input, and run the s
 
 **Analysis** (`analysis.py`, 7c section): unzip the results into `Stage7/results_7c/`. The functions are `load_lora`, `lora_user_values` (real users, Stage 2's statistics), `canary_values`, `canary_bounds` (AUROC, DKW, ε_TV, one-run ε over a 14-pair grid with k up to 500, Bonferroni) and `lora_utility`.
 
-### 7c diagnostics (`S7_PART=diag`, no DP): READY 2026-11-30
+### 7c diagnostics (`S7_PART=diag`, no DP): RUN 2026-11-30 (results/non_DP)
 These runs check whether the setup can learn at all before any DP rerun. All settings are non-DP (`S7D_EPS="nodp"`). Every other setting is 7c's (q, T, C, LoRA, batch).
 
 | Run | Canaries | Question |
@@ -152,3 +152,14 @@ These runs check whether the setup can learn at all before any DP rerun. All set
 - **Kaggle:** `!bash run_kaggle.sh S7 S7_PART=diag SEEDS="0"`. That's 4 models, about 1 h on a T4.
 - **Analysis:** `analysis.diag_summary("<unzipped folder>")` gives one row per run, with real-user and canary AUROC, J and DKW certificate, plus validation NLL.
 - **Decision rule:** rerun 7c with DP only once one learning rate gives real-user AUROC well above 0.5 (A) and canary AUROC near 1 (B). That learning rate and canary style then become the 7c defaults.
+- **Results (seed 0, Kaggle T4, 51 min, about 12 min per model):**
+
+  | run | val in 0→T | val out T | real AUROC | canary AUROC (cert) | canary NLL in / out |
+  |---|---|---|---|---|---|
+  | A lr 3e-4 | 3.284→3.051 | 3.280 | 0.66 | n/a | n/a |
+  | A lr 1e-3 | 3.284→2.976 | 3.260 | 0.71 | n/a | n/a |
+  | B lr 3e-4 | 3.284→3.280 | 3.445 | 0.55 | 0.66 (−0.10) | 9.50 / 9.83 |
+  | B lr 1e-3 | 3.284→3.219 | 3.416 | 0.61 | **1.00** (0.58, n 48/52) | 6.98 / 10.77 |
+
+  The setup can learn without DP. lr 1e-3 is best in both A and B, but the earlier eps=8 probe found it diverging. Even 100 canaries take learning capacity from the real users.
+- **7c v2 (READY 2026-11-30):** `config.env` now defaults to lr 1e-3, 100 `secret` canaries, ε 1/2/4/8, clip-only, non-DP, seeds 0–2. The one-run grid was re-registered for 100 canaries: k ∈ {10, 20, 30, 50, 70, 100} × sym/top (12 pairs, Bonferroni). Unzip the results to `Stage7/results/DP_LORA_v2`; this is `analysis.RESULTS_C`.

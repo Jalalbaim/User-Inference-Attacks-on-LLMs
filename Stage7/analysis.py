@@ -272,10 +272,11 @@ def nondp_utility():
 
 
 # ====================================================================== 7c: DP-LoRA + canary users
-# Results of S7 with S7_PART=7c unzipped into Stage7/results/DP_LORA/ (ckpt/S7/lora_*_s*/...).
-RESULTS_C = os.path.join(HERE, "results", "DP_LORA")
-K_GRID_C = (10, 20, 50, 100, 200, 300, 500)       # canaries: up to 500 guesses
-GRID_C = [(r, k) for r in RULES for k in K_GRID_C]  # pre-registered (2026-11-29); |GRID_C| = 14, Bonferroni
+# Results of S7 with S7_PART=7c unzipped into Stage7/results/DP_LORA_v2/ (ckpt/S7/lora_*_s*/...).
+# results/DP_LORA holds the invalid 2026-11-29 run (500 template canaries, lr 3e-4); pass results= to read it.
+RESULTS_C = os.path.join(HERE, "results", "DP_LORA_v2")
+K_GRID_C = (10, 20, 30, 50, 70, 100)              # 100 canaries: up to 100 guesses (k > n is never usable)
+GRID_C = [(r, k) for r in RULES for k in K_GRID_C]  # re-registered 2026-11-30 before the v2 run; |GRID_C| = 12, Bonferroni
 
 
 def setting_of_c(run):
