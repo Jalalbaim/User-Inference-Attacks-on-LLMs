@@ -272,8 +272,8 @@ def nondp_utility():
 
 
 # ====================================================================== 7c: DP-LoRA + canary users
-# Results of S7 with S7_PART=7c unzipped into Stage7/results_7c/ (ckpt/S7/lora_*_s*/...).
-RESULTS_C = os.path.join(HERE, "results_7c")
+# Results of S7 with S7_PART=7c unzipped into Stage7/results/DP_LORA/ (ckpt/S7/lora_*_s*/...).
+RESULTS_C = os.path.join(HERE, "results", "DP_LORA")
 K_GRID_C = (10, 20, 50, 100, 200, 300, 500)       # canaries: up to 500 guesses
 GRID_C = [(r, k) for r in RULES for k in K_GRID_C]  # pre-registered (2026-11-29); |GRID_C| = 14, Bonferroni
 
@@ -374,3 +374,33 @@ def lora_utility(results=RESULTS_C):
     u["gap_real"] = u.val_out_T - u.val_in_T              # generalization gap at T
     u["gap_canary"] = u.canary_out_T - u.canary_in_T      # canary memorization gap at T
     return u.sort_values(["setting", "seed"]).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------- 7c diagnostics (S7_PART=diag, no DP)
+def diag_summary(results):
+    """One row per diag run, model: real-user and canary AUROC / J-hat / DKW certificate of T-hat over ALL held-out
+    docs of a user (32 for real users, 4 for canaries), plus validation NLL at steps 0 and T (reporting only).
+    `results`: the unzipped archive of an S7_PART=diag run (contains ckpt/S7/diag/<run>/lora_*_s*/)."""
+    import glob
+    import json
+    rows = []
+    for d in sorted(glob.glob(os.path.join(results, "ckpt", "S7", "diag", "*", "lora_*_s*"))):
+        if not os.path.exists(os.path.join(d, "DONE")):
+            continue
+        sc = pd.read_csv(os.path.join(d, "scores.csv.gz"), keep_default_na=False, na_values=[""])
+        h = json.load(open(os.path.join(d, "history.json")))
+        ev = {x["step"]: x for x in h["hist"]}
+        T = max(ev)
+        r = {"diag": os.path.basename(os.path.dirname(d)), "run": sc.run.iloc[0], "seed": int(sc.seed.iloc[0]),
+             "lr": sc.lr.iloc[0], "canaries": int(sc.n_canaries.iloc[0]), "style": sc.canary_style.iloc[0],
+             "val_in_0": ev[0]["val_in"], "val_in_T": ev[T]["val_in"], "val_out_T": ev[T]["val_out"],
+             "canary_in_T": ev[T].get("canary_in"), "canary_out_T": ev[T].get("canary_out")}
+        for name, part in (("real", sc[sc.canary == 0]), ("canary", sc[sc.canary == 1])):
+            if part.empty:
+                continue
+            v = part.groupby("user").agg(b=("b", "first"), t=("s", "mean"))
+            s1, s0 = v.t[v.b == 1].to_numpy(float), v.t[v.b == 0].to_numpy(float)
+            r.update({f"{name}_auroc": C.auroc(s1, s0), f"{name}_j": C.youden_j(s1, s0)[0],
+                      f"{name}_cert": C.dkw_certificate(s1, s0, ETA), f"{name}_n": f"{len(s1)}/{len(s0)}"})
+        rows.append(r)
+    return pd.DataFrame(rows)

@@ -89,7 +89,12 @@ One test per model (draw 0). The null run and the aggregator use EVAL users only
 **Analysis code** (`analysis.py`, 7b part): `load_dp`, `dp_user_values` (cached in `results/_user_values_dp.csv.gz`), `with_nondp`, `dp_metrics`, `dp_eps_bounds`, `dp_utility`, `nondp_utility`. The m-doc subsets come from `common.draws.subset_frame`, which Stage 4 also uses now.
 
 ## 7c: user-level DP-LoRA + canary users (Kaggle, GPU)
-**Status: READY (2026-11-29), not run on Kaggle yet.** `S7_PART=7c` is the default of `config.env`.
+**Status: RUN (2026-11-29, Kaggle, 18 models, 6 h 15 min, exit 0). Results are in `results/DP_LORA`. INVALID as a DP test: the non-DP baseline is broken.**
+- **Non-DP and clip-only LoRA get worse on real email.** Member val NLL goes from 3.28–3.50 to 3.85–3.92. Real-user AUROC is ≈ 0.50 (T̂, m = 32). Mean s(x) on real held-out docs is ≈ −27.
+- **Canaries are not memorized, even without DP.** Canary AUROC is 0.50–0.55 and every certified ε is 0. The canary loss falls from 8.9 to 7.2 equally for members and non-members, so only the templates are learned.
+- **DP runs (ε = 1–8):** small, equal gains for members and non-members (val NLL −0.005 to −0.035). AUROC ≈ 0.5, every certificate is negative, every ε lower bound is 0.
+- **Cause:** canaries are ~255 of ~337 members (75% of the users, each with equal weight). Without noise, training is dominated by their 12 shared templates, and the model drifts away from Enron text. 150 steps at lr 3e-4 are too few to memorize 8 random words per canary.
+- The lr probe was done at ε = 8 only; the non-DP run was not probed before the Kaggle run. `S7_PART=7c` is the default of `config.env`.
 
 **Why:** 7b learned nothing (noise norm ~1,000× the signal with 125M trainable weights). 7c makes two changes:
 1. **LoRA** (rank 8, α = 16, on `q_proj`, `v_proj`). Only d = 294,912 weights are trained, so √d is about 20× smaller. The base model is frozen and public.
@@ -134,3 +139,16 @@ One test per model (draw 0). The null run and the aggregator use EVAL users only
 To resume, Save Version, attach that version's output as an input, and run the same command. Finished models are skipped.
 
 **Analysis** (`analysis.py`, 7c section): unzip the results into `Stage7/results_7c/`. The functions are `load_lora`, `lora_user_values` (real users, Stage 2's statistics), `canary_values`, `canary_bounds` (AUROC, DKW, ε_TV, one-run ε over a 14-pair grid with k up to 500, Bonferroni) and `lora_utility`.
+
+### 7c diagnostics (`S7_PART=diag`, no DP): READY 2026-11-30
+These runs check whether the setup can learn at all before any DP rerun. All settings are non-DP (`S7D_EPS="nodp"`). Every other setting is 7c's (q, T, C, LoRA, batch).
+
+| Run | Canaries | Question |
+|---|---|---|
+| `A_lr3e-4`, `A_lr1e-3` | none | Does non-DP LoRA learn the real users (real-user AUROC; Stage 2's full fine-tune gets 0.86)? |
+| `B_lr3e-4`, `B_lr1e-3` | 100, style `secret` | Does it memorize the canaries (canary AUROC near 1)? |
+
+- **Style `secret`** (`canaries.py`): every canary doc is the 8-word secret with at most a 1–2 token prefix. Canaries share no long template, and the bare secret is both a training doc and a held-out doc (worst case).
+- **Kaggle:** `!bash run_kaggle.sh S7 S7_PART=diag SEEDS="0"`. That's 4 models, about 1 h on a T4.
+- **Analysis:** `analysis.diag_summary("<unzipped folder>")` gives one row per run, with real-user and canary AUROC, J and DKW certificate, plus validation NLL.
+- **Decision rule:** rerun 7c with DP only once one learning rate gives real-user AUROC well above 0.5 (A) and canary AUROC near 1 (B). That learning rate and canary style then become the 7c defaults.

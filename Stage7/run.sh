@@ -2,6 +2,7 @@
 # Stage 7 entry, run by the built script with the header's environment.
 #   S7_PART=7c (default): user-level DP fine-tuning with LoRA + synthetic canary users (Stage7/train_lora.py)
 #   S7_PART=7b          : user-level DP fine-tuning of all weights (Stage7/train_dp.py; done 2026-11-27)
+#   S7_PART=diag        : 7c diagnostics without DP (no canaries / "secret" canaries; see the diag) branch)
 # For every seed (outer loop) and setting (inner loop): train, then score all held-out docs with the final model and
 # the reference. Finished models (DONE) are skipped on a rerun, so the same command resumes. Both parts write
 # $UIA_OUT_DIR/dp/scores.csv.gz (the run labels differ: dp*/dpclip for 7b, lora_* for 7c).
@@ -27,6 +28,35 @@ case "${S7_PART:-7c}" in
         --tokens-per-batch "$S7C_TOKENS_PER_BATCH" --model "$S7_MODEL" --max-len "$S7_MAXLEN" \
         --ckpt "$UIA_CKPT_DIR" --out "$UIA_OUT_DIR/dp" $EXTRA
     ;;
+diag)
+    # 7c diagnostics (2026-11-30): can the setup learn at all without DP? One train_lora.py call per entry of
+    # S7D_RUNS = "name:canaries:style:lr ...", each in its own checkpoint / output folder; then one merged table.
+    #   A_*: no canaries -> does LoRA learn the real users (real-user AUROC >> 0.5)?
+    #   B_*: canaries of style "secret" -> are the secrets memorized (canary AUROC near 1)?
+    echo "[S7] part diag: settings '${S7D_EPS}', runs '${S7D_RUNS}', seeds '${UIA_SEEDS}'"
+    for R in $S7D_RUNS; do
+        IFS=: read -r NAME NCAN STYLE LR <<< "$R"
+        echo "[S7] ===== diag run $NAME: canaries $NCAN ($STYLE), lr $LR"
+        # shellcheck disable=SC2086
+        "$PYTHON" train_lora.py --seeds "$UIA_SEEDS" --eps "$S7D_EPS" --delta "$S7_DELTA" --q "$S7_Q" \
+            --steps "$S7_STEPS" --clip "$S7C_CLIP" --docs-per-user "$S7_DOCS_PER_USER" --lr "$LR" \
+            --lora-r "$S7C_LORA_R" --lora-alpha "$S7C_LORA_ALPHA" --lora-targets "$S7C_LORA_TARGETS" \
+            --canaries "$NCAN" --canary-style "$STYLE" --tokens-per-batch "$S7C_TOKENS_PER_BATCH" \
+            --model "$S7_MODEL" --max-len "$S7_MAXLEN" \
+            --ckpt "$UIA_CKPT_DIR/diag/$NAME" --out "$UIA_OUT_DIR/dp/diag/$NAME" $EXTRA
+    done
+    # one table for the footer check and the analysis: column `diag` = run name
+    "$PYTHON" - "$UIA_OUT_DIR/dp" <<'__PY__'
+import glob, os, sys
+import pandas as pd
+out = sys.argv[1]
+fs = sorted(glob.glob(os.path.join(out, "diag", "*", "scores.csv.gz")))
+df = pd.concat([pd.read_csv(f, keep_default_na=False, na_values=[""]).assign(diag=os.path.basename(os.path.dirname(f)))
+                for f in fs], ignore_index=True)
+df.to_csv(os.path.join(out, "scores.csv.gz"), index=False)
+print(f"[S7] merged {len(fs)} diag tables, {len(df)} rows -> {out}/scores.csv.gz")
+__PY__
+    ;;
 7b)
     echo "[S7] part 7b: DP-SGD on all weights, eps '${S7_EPS}', seeds '${UIA_SEEDS}'"
     if [ "${S7_KEEP_WEIGHTS:-0}" = 1 ]; then EXTRA="$EXTRA --keep-weights"; fi
@@ -36,7 +66,7 @@ case "${S7_PART:-7c}" in
         --ckpt "$UIA_CKPT_DIR" --out "$UIA_OUT_DIR/dp" $EXTRA
     ;;
 *)
-    echo "[S7] unknown S7_PART='${S7_PART}' (expected 7b or 7c)" >&2
+    echo "[S7] unknown S7_PART='${S7_PART}' (expected 7c, diag or 7b)" >&2
     exit 2
     ;;
 esac

@@ -402,14 +402,14 @@ def run_model(a, seed, st, docs, users, can_docs, tok, device, ref_cache):
         "run": label, "seed": seed, "doc_id": ids, "user": rows_user, "canary": [int(c) for c in canary],
         "b": b, "trained": trained,
         "half": [CAN.canary_half(can_idx(u)) if c else users[u]["half"] for u, c in zip(rows_user, canary)],
-        "k_u": [len(CAN.TRAIN_TEMPLATES) if c else users[u]["n_train"] for u, c in zip(rows_user, canary)],
+        "k_u": [len(CAN.STYLES[a.canary_style][0]) if c else users[u]["n_train"] for u, c in zip(rows_user, canary)],
         "alpha_u": [k[u] / ktot if u in k else 0.0 for u in rows_user],
         "date": [d["date"] for d in held], "n_tokens": nt,
         "logp_theta": lp_t, "logp_ref": lp_r, "s": lp_t - lp_r,
         "eps_target": eps, "eps_achieved": eps_ach, "clipped": int(st["clip"]), "delta": a.delta, "sigma": sigma,
         "q": q, "steps": T, "clip": C if st["clip"] else math.inf, "docs_per_user": a.docs_per_user, "lr": a.lr,
         "lora_r": a.lora_r, "lora_alpha": a.lora_alpha, "lora_targets": a.lora_targets, "n_trainable": d,
-        "n_members": n_mem, "n_canaries": n_can, "model": a.model if not a.tiny else "tiny-random",
+        "n_members": n_mem, "n_canaries": n_can, "canary_style": a.canary_style, "model": a.model if not a.tiny else "tiny-random",
         "max_len": a.max_len,
     })
     df.to_csv(os.path.join(cdir, "scores.csv.gz"), index=False)
@@ -445,6 +445,8 @@ def main():
     ap.add_argument("--lora-alpha", type=float, default=16.0)
     ap.add_argument("--lora-targets", default="q_proj,v_proj", help="comma-separated nn.Linear child names")
     ap.add_argument("--canaries", type=int, default=500, help="number of synthetic canary users (0 = none)")
+    ap.add_argument("--canary-style", default="template", choices=sorted(CAN.STYLES),
+                    help="template: e-mail templates around the secret; secret: docs are (almost) only the secret")
     ap.add_argument("--tokens-per-batch", type=int, default=4096, help="padded tokens per forward/backward pass")
     ap.add_argument("--out", required=True)
     ap.add_argument("--ckpt", required=True)
@@ -477,8 +479,9 @@ def main():
 
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(a.model)
-    can_docs, secrets = CAN.make_canaries(tok, a.canaries)
-    log(f"{a.canaries} canary users, {len(CAN.TRAIN_TEMPLATES)} train + {len(CAN.HELDOUT_TEMPLATES)} held-out docs "
+    can_docs, secrets = CAN.make_canaries(tok, a.canaries, a.canary_style)
+    log(f"{a.canaries} canary users (style {a.canary_style}), {len(CAN.STYLES[a.canary_style][0])} train + "
+        f"{len(CAN.STYLES[a.canary_style][1])} held-out docs "
         f"each" + (f"; e.g. secret of canary_0000: '{secrets['canary_0000']}'" if secrets else ""))
     json.dump(secrets, open(os.path.join(a.out, "canary_secrets.json"), "w"), indent=0)
 
@@ -499,7 +502,8 @@ def main():
         can_docs = [d for d in can_docs if int(d["user"].split("_")[1]) < a.smoke_canaries]
 
     def ref_cache(h_seqs, ids):
-        p = os.path.join(a.ckpt, f"ref_scores_lora_{a.max_len}{'_tiny' if a.tiny else ''}.csv.gz")
+        p = os.path.join(a.ckpt, f"ref_scores_lora_{a.max_len}_{a.canary_style}{'_tiny' if a.tiny else ''}.csv.gz")   # canary doc ids are
+        # the same in both styles, their texts are not: one reference cache per style
         if os.path.exists(p):
             r = pd.read_csv(p).set_index("doc_id")
             if set(ids) <= set(r.index):

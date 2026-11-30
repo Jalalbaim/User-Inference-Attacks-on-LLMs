@@ -7,6 +7,13 @@ the tokenizer's vocabulary. Its 8 train docs and 4 held-out docs are short e-mai
 secret. The templates are shared by every canary, so only the secret tells canaries apart; the held-out templates are
 not among the train templates. The secrets depend only on `content_seed` (fixed across experiment seeds).
 
+Styles (--canary-style):
+  template  e-mail-like templates around the secret (7c, 2026-11-29). With 500 canaries (75% of the users) training was
+            dominated by the 12 shared templates and the model drifted away from Enron text; secrets not memorized.
+  secret    every doc is the secret with at most a 1-2 token prefix ("{S}", "code: {S}", ...): almost nothing is shared
+            between canaries except the format, so the only thing to learn about a canary is its secret. The bare
+            "{S}" is both a train and a held-out doc (the exact inserted sequence is tested, the worst case).
+
 Inclusion: an independent fair coin per canary and experiment seed, b = 1 -> the canary's train docs are trained on.
 Canary users are named "canary_0000", ...; half = FIT for even, EVAL for odd indices (as the real users' halves).
 """
@@ -33,6 +40,10 @@ HELDOUT_TEMPLATES = [
     "Subject: reminder\n\nmy words: {S}",
     "I wrote down {S} on the form yesterday.",
 ]
+SECRET_TRAIN_TEMPLATES = ["{S}", "code: {S}", "words: {S}", "{S}.", "key: {S}", "phrase: {S}", "- {S}", "pass: {S}"]
+SECRET_HELDOUT_TEMPLATES = ["{S}", "note: {S}", "the words {S}", "id: {S}"]
+STYLES = {"template": (TRAIN_TEMPLATES, HELDOUT_TEMPLATES),
+          "secret": (SECRET_TRAIN_TEMPLATES, SECRET_HELDOUT_TEMPLATES)}
 WORD_RE = re.compile(r"^Ġ[a-z]{4,9}$")   # GPT-2 BPE: Ġ = leading space
 
 
@@ -44,10 +55,11 @@ def word_pool(tokenizer):
     return words
 
 
-def make_canaries(tokenizer, n, content_seed=2718):
+def make_canaries(tokenizer, n, style="template", content_seed=2718):
     """Returns (docs, secrets). docs: dicts {doc_id, user, role in train/heldout, date, text}, the same layout as
-    common.enron_data docs (no val docs). Every canary has len(TRAIN_TEMPLATES) train and len(HELDOUT_TEMPLATES)
-    held-out docs."""
+    common.enron_data docs (no val docs). Every canary has 8 train and 4 held-out docs (STYLES[style]).
+    The secrets depend only on content_seed, not on the style."""
+    train_t, held_t = STYLES[style]
     pool = word_pool(tokenizer)
     rng = np.random.default_rng(content_seed)
     docs, secrets = [], {}
@@ -55,7 +67,7 @@ def make_canaries(tokenizer, n, content_seed=2718):
         u = f"canary_{c:04d}"
         secret = " ".join(pool[i] for i in rng.choice(len(pool), N_WORDS, replace=False))
         secrets[u] = secret
-        for role, tpls in (("train", TRAIN_TEMPLATES), ("heldout", HELDOUT_TEMPLATES)):
+        for role, tpls in (("train", train_t), ("heldout", held_t)):
             for j, t in enumerate(tpls):
                 docs.append({"doc_id": f"{u}_{role[0]}{j}", "user": u, "role": role, "date": "",
                              "text": t.format(S=secret)})
