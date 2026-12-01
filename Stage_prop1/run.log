@@ -1,0 +1,32 @@
+[15:43:08] device cuda, torch 2.14.1+cu126; config {'alphas': '0.05,0.1,0.2,0.3', 'tv_target': 0.4, 'q_conc': 5.0, 'r_conc': 1.0, 'n_bg': 4000, 'models': 400, 'chunk': 200, 'steps': 2000, 'batch': 256, 'lr': 0.002, 'hidden': 128, 'qmax': 4096, 'ideal_reps': 10000, 'eval_n': 20000, 'seed': 0, 'eta': 0.05, 'smoke': False, 'out': 'C:\\Users\\JALAL\\OneDrive\\Documents\\MIA_UIA\\Stage_prop1\\results'}
+[15:43:21] language: V=8, L=8 (16,777,216 sequences). TV(P,Q) = 0.4000, chi2(P||Q) = 2.2616, lam = 0.4385; entropy per token Q 2.004 nats
+[15:43:21] ideal Adv*_q (exact likelihood ratios, Monte Carlo)
+[15:44:41] OUT world: 400 models on 4000 background sequences
+[15:44:44]   OUT models 0-199: step 1/2000, train NLL per token 2.0814
+[15:44:53]   OUT models 0-199: step 401/2000, train NLL per token 1.9613
+[15:45:02]   OUT models 0-199: step 801/2000, train NLL per token 1.9044
+[15:45:12]   OUT models 0-199: step 1201/2000, train NLL per token 1.8622
+[15:45:23]   OUT models 0-199: step 1601/2000, train NLL per token 1.8351
+[15:45:35]   OUT models 0-199: step 2000/2000, train NLL per token 1.8249
+[W1201 15:45:50.000000000 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3355443200 bytes (free: 0, total: 8589410304).
+[W1201 15:46:00.000000000 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3355443200 bytes (free: 0, total: 8589410304).
+[W1201 15:46:08.000000000 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3355443200 bytes (free: 0, total: 8589410304).
+[W1201 15:46:15.000000000 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3355443200 bytes (free: 0, total: 8589410304).
+Traceback (most recent call last):
+  File "C:\Users\JALAL\OneDrive\Documents\MIA_UIA\Stage_prop1\prop1_synth.py", line 345, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\JALAL\OneDrive\Documents\MIA_UIA\Stage_prop1\prop1_synth.py", line 306, in main
+    st_out, lam_out = run_world("OUT", 0)
+                      ~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\JALAL\OneDrive\Documents\MIA_UIA\Stage_prop1\prop1_synth.py", line 283, in run_world
+    g = model.generate(a.qmax, gen).cpu().numpy()                    # (K, qmax, L)
+        ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\JALAL\OneDrive\Documents\MIA_UIA\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+  File "C:\Users\JALAL\OneDrive\Documents\MIA_UIA\Stage_prop1\prop1_synth.py", line 179, in generate
+    lg = self.logits(x)[:, :, t, :]                                    # position t sees only x_<t
+         ~~~~~~~~~~~^^^
+  File "C:\Users\JALAL\OneDrive\Documents\MIA_UIA\Stage_prop1\prop1_synth.py", line 167, in logits
+    h = torch.nn.functional.gelu(torch.baddbmm(self.b2, h, self.W2))
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 3.12 GiB. GPU 0 has a total capacity of 8.00 GiB of which 0 bytes is free. Process 4308 has 17179869184.00 GiB memory in use. Process 3672 has 17179869184.00 GiB memory in use. Process 6884 has 17179869184.00 GiB memory in use. Including non-PyTorch memory, this process has 17179869184.00 GiB memory in use. Of the allocated memory 8.58 GiB is allocated by PyTorch, and 4.34 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

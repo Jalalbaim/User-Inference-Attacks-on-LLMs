@@ -1,0 +1,192 @@
+[17:23:37] device cuda, torch 2.14.1+cu126; config {'alphas': '0.05,0.1,0.2,0.3', 'tv_target': 0.4, 'q_conc': 5.0, 'r_conc': 1.0, 'n_bg': 4000, 'models': 400, 'chunk': 100, 'steps': 2000, 'batch': 256, 'lr': 0.002, 'hidden': 128, 'qmax': 4096, 'ideal_reps': 10000, 'eval_n': 20000, 'seed': 0, 'eta': 0.05, 'smoke': False, 'out': 'Stage_prop1/results_s2000'}
+[17:23:50] language: V=8, L=8 (16,777,216 sequences). TV(P,Q) = 0.4000, chi2(P||Q) = 2.2616, lam = 0.4385; entropy per token Q 2.004 nats
+[17:23:50] ideal Adv*_q (exact likelihood ratios, Monte Carlo)
+[17:24:54] OUT world: 400 models on 4000 background sequences
+[17:24:56]   OUT models 0-99: step 1/2000, train NLL per token 2.0817
+[17:25:00]   OUT models 0-99: step 401/2000, train NLL per token 1.9597
+[17:25:05]   OUT models 0-99: step 801/2000, train NLL per token 1.9040
+[17:25:10]   OUT models 0-99: step 1201/2000, train NLL per token 1.8616
+[17:25:14]   OUT models 0-99: step 1601/2000, train NLL per token 1.8336
+[17:25:19]   OUT models 0-99: step 2000/2000, train NLL per token 1.8221
+[17:25:21]   OUT models 100-199: step 1/2000, train NLL per token 2.0814
+[17:25:25]   OUT models 100-199: step 401/2000, train NLL per token 1.9594
+[17:25:30]   OUT models 100-199: step 801/2000, train NLL per token 1.9057
+[17:25:35]   OUT models 100-199: step 1201/2000, train NLL per token 1.8651
+[17:25:40]   OUT models 100-199: step 1601/2000, train NLL per token 1.8349
+[17:25:44]   OUT models 100-199: step 2000/2000, train NLL per token 1.8229
+[17:25:46]   OUT models 200-299: step 1/2000, train NLL per token 2.0817
+[17:25:51]   OUT models 200-299: step 401/2000, train NLL per token 1.9611
+[17:25:55]   OUT models 200-299: step 801/2000, train NLL per token 1.9038
+[17:26:00]   OUT models 200-299: step 1201/2000, train NLL per token 1.8637
+[17:26:05]   OUT models 200-299: step 1601/2000, train NLL per token 1.8351
+[17:26:09]   OUT models 200-299: step 2000/2000, train NLL per token 1.8227
+[17:26:11]   OUT models 300-399: step 1/2000, train NLL per token 2.0813
+[17:26:16]   OUT models 300-399: step 401/2000, train NLL per token 1.9614
+[17:26:21]   OUT models 300-399: step 801/2000, train NLL per token 1.9049
+[17:26:25]   OUT models 300-399: step 1201/2000, train NLL per token 1.8636
+[17:26:30]   OUT models 300-399: step 1601/2000, train NLL per token 1.8352
+[17:26:35]   OUT models 300-399: step 2000/2000, train NLL per token 1.8227
+[17:26:36] IN world alpha=0.05: 400 models on 4000 background + 211 user sequences
+[17:26:37]   IN_a0.05 models 0-99: step 1/2000, train NLL per token 2.0817
+[17:26:41]   IN_a0.05 models 0-99: step 401/2000, train NLL per token 1.9696
+[17:26:46]   IN_a0.05 models 0-99: step 801/2000, train NLL per token 1.9170
+[17:26:51]   IN_a0.05 models 0-99: step 1201/2000, train NLL per token 1.8764
+[17:26:56]   IN_a0.05 models 0-99: step 1601/2000, train NLL per token 1.8494
+[17:27:00]   IN_a0.05 models 0-99: step 2000/2000, train NLL per token 1.8394
+[17:27:03]   IN_a0.05 models 100-199: step 1/2000, train NLL per token 2.0816
+[17:27:08]   IN_a0.05 models 100-199: step 401/2000, train NLL per token 1.9676
+[17:27:12]   IN_a0.05 models 100-199: step 801/2000, train NLL per token 1.9170
+[17:27:17]   IN_a0.05 models 100-199: step 1201/2000, train NLL per token 1.8780
+[17:27:22]   IN_a0.05 models 100-199: step 1601/2000, train NLL per token 1.8494
+[17:27:27]   IN_a0.05 models 100-199: step 2000/2000, train NLL per token 1.8392
+[17:27:29]   IN_a0.05 models 200-299: step 1/2000, train NLL per token 2.0813
+[17:27:33]   IN_a0.05 models 200-299: step 401/2000, train NLL per token 1.9672
+[17:27:38]   IN_a0.05 models 200-299: step 801/2000, train NLL per token 1.9146
+[17:27:43]   IN_a0.05 models 200-299: step 1201/2000, train NLL per token 1.8770
+[17:27:48]   IN_a0.05 models 200-299: step 1601/2000, train NLL per token 1.8488
+[17:27:52]   IN_a0.05 models 200-299: step 2000/2000, train NLL per token 1.8416
+[17:27:54]   IN_a0.05 models 300-399: step 1/2000, train NLL per token 2.0813
+[17:27:59]   IN_a0.05 models 300-399: step 401/2000, train NLL per token 1.9674
+[17:28:04]   IN_a0.05 models 300-399: step 801/2000, train NLL per token 1.9160
+[17:28:09]   IN_a0.05 models 300-399: step 1201/2000, train NLL per token 1.8767
+[17:28:13]   IN_a0.05 models 300-399: step 1601/2000, train NLL per token 1.8484
+[17:28:18]   IN_a0.05 models 300-399: step 2000/2000, train NLL per token 1.8384
+[17:28:20] IN world alpha=0.1: 400 models on 4000 background + 444 user sequences
+[17:28:20]   IN_a0.1 models 0-99: step 1/2000, train NLL per token 2.0817
+[17:28:25]   IN_a0.1 models 0-99: step 401/2000, train NLL per token 1.9738
+[17:28:30]   IN_a0.1 models 0-99: step 801/2000, train NLL per token 1.9243
+[17:28:34]   IN_a0.1 models 0-99: step 1201/2000, train NLL per token 1.8890
+[17:28:39]   IN_a0.1 models 0-99: step 1601/2000, train NLL per token 1.8644
+[17:28:44]   IN_a0.1 models 0-99: step 2000/2000, train NLL per token 1.8533
+[17:28:46]   IN_a0.1 models 100-199: step 1/2000, train NLL per token 2.0814
+[17:28:51]   IN_a0.1 models 100-199: step 401/2000, train NLL per token 1.9722
+[17:28:56]   IN_a0.1 models 100-199: step 801/2000, train NLL per token 1.9228
+[17:29:00]   IN_a0.1 models 100-199: step 1201/2000, train NLL per token 1.8875
+[17:29:05]   IN_a0.1 models 100-199: step 1601/2000, train NLL per token 1.8653
+[17:29:10]   IN_a0.1 models 100-199: step 2000/2000, train NLL per token 1.8510
+[17:29:12]   IN_a0.1 models 200-299: step 1/2000, train NLL per token 2.0818
+[17:29:17]   IN_a0.1 models 200-299: step 401/2000, train NLL per token 1.9734
+[17:29:21]   IN_a0.1 models 200-299: step 801/2000, train NLL per token 1.9251
+[17:29:26]   IN_a0.1 models 200-299: step 1201/2000, train NLL per token 1.8879
+[17:29:31]   IN_a0.1 models 200-299: step 1601/2000, train NLL per token 1.8652
+[17:29:36]   IN_a0.1 models 200-299: step 2000/2000, train NLL per token 1.8563
+[17:29:38]   IN_a0.1 models 300-399: step 1/2000, train NLL per token 2.0813
+[17:29:42]   IN_a0.1 models 300-399: step 401/2000, train NLL per token 1.9730
+[17:29:47]   IN_a0.1 models 300-399: step 801/2000, train NLL per token 1.9270
+[17:29:52]   IN_a0.1 models 300-399: step 1201/2000, train NLL per token 1.8894
+[17:29:57]   IN_a0.1 models 300-399: step 1601/2000, train NLL per token 1.8630
+[17:30:02]   IN_a0.1 models 300-399: step 2000/2000, train NLL per token 1.8536
+[17:30:03] IN world alpha=0.2: 400 models on 4000 background + 1000 user sequences
+[17:30:04]   IN_a0.2 models 0-99: step 1/2000, train NLL per token 2.0816
+[17:30:08]   IN_a0.2 models 0-99: step 401/2000, train NLL per token 1.9836
+[17:30:13]   IN_a0.2 models 0-99: step 801/2000, train NLL per token 1.9427
+[17:30:18]   IN_a0.2 models 0-99: step 1201/2000, train NLL per token 1.9118
+[17:30:23]   IN_a0.2 models 0-99: step 1601/2000, train NLL per token 1.8929
+[17:30:27]   IN_a0.2 models 0-99: step 2000/2000, train NLL per token 1.8831
+[17:30:30]   IN_a0.2 models 100-199: step 1/2000, train NLL per token 2.0819
+[17:30:34]   IN_a0.2 models 100-199: step 401/2000, train NLL per token 1.9822
+[17:30:39]   IN_a0.2 models 100-199: step 801/2000, train NLL per token 1.9411
+[17:30:44]   IN_a0.2 models 100-199: step 1201/2000, train NLL per token 1.9095
+[17:30:49]   IN_a0.2 models 100-199: step 1601/2000, train NLL per token 1.8919
+[17:30:53]   IN_a0.2 models 100-199: step 2000/2000, train NLL per token 1.8819
+[17:30:55]   IN_a0.2 models 200-299: step 1/2000, train NLL per token 2.0816
+[17:31:00]   IN_a0.2 models 200-299: step 401/2000, train NLL per token 1.9836
+[17:31:05]   IN_a0.2 models 200-299: step 801/2000, train NLL per token 1.9426
+[17:31:10]   IN_a0.2 models 200-299: step 1201/2000, train NLL per token 1.9116
+[17:31:15]   IN_a0.2 models 200-299: step 1601/2000, train NLL per token 1.8925
+[17:31:19]   IN_a0.2 models 200-299: step 2000/2000, train NLL per token 1.8842
+[17:31:21]   IN_a0.2 models 300-399: step 1/2000, train NLL per token 2.0816
+[17:31:26]   IN_a0.2 models 300-399: step 401/2000, train NLL per token 1.9842
+[17:31:31]   IN_a0.2 models 300-399: step 801/2000, train NLL per token 1.9414
+[17:31:36]   IN_a0.2 models 300-399: step 1201/2000, train NLL per token 1.9119
+[17:31:41]   IN_a0.2 models 300-399: step 1601/2000, train NLL per token 1.8913
+[17:31:45]   IN_a0.2 models 300-399: step 2000/2000, train NLL per token 1.8852
+[17:31:47] IN world alpha=0.3: 400 models on 4000 background + 1714 user sequences
+[17:31:48]   IN_a0.3 models 0-99: step 1/2000, train NLL per token 2.0813
+[17:31:52]   IN_a0.3 models 0-99: step 401/2000, train NLL per token 1.9920
+[17:31:57]   IN_a0.3 models 0-99: step 801/2000, train NLL per token 1.9589
+[17:32:02]   IN_a0.3 models 0-99: step 1201/2000, train NLL per token 1.9333
+[17:32:07]   IN_a0.3 models 0-99: step 1601/2000, train NLL per token 1.9163
+[17:32:11]   IN_a0.3 models 0-99: step 2000/2000, train NLL per token 1.9103
+[17:32:14]   IN_a0.3 models 100-199: step 1/2000, train NLL per token 2.0816
+[17:32:18]   IN_a0.3 models 100-199: step 401/2000, train NLL per token 1.9912
+[17:32:23]   IN_a0.3 models 100-199: step 801/2000, train NLL per token 1.9577
+[17:32:28]   IN_a0.3 models 100-199: step 1201/2000, train NLL per token 1.9319
+[17:32:33]   IN_a0.3 models 100-199: step 1601/2000, train NLL per token 1.9168
+[17:32:38]   IN_a0.3 models 100-199: step 2000/2000, train NLL per token 1.9107
+[17:32:40]   IN_a0.3 models 200-299: step 1/2000, train NLL per token 2.0816
+[17:32:45]   IN_a0.3 models 200-299: step 401/2000, train NLL per token 1.9911
+[17:32:49]   IN_a0.3 models 200-299: step 801/2000, train NLL per token 1.9597
+[17:32:54]   IN_a0.3 models 200-299: step 1201/2000, train NLL per token 1.9317
+[17:32:59]   IN_a0.3 models 200-299: step 1601/2000, train NLL per token 1.9158
+[17:33:04]   IN_a0.3 models 200-299: step 2000/2000, train NLL per token 1.9103
+[17:33:06]   IN_a0.3 models 300-399: step 1/2000, train NLL per token 2.0814
+[17:33:11]   IN_a0.3 models 300-399: step 401/2000, train NLL per token 1.9914
+[17:33:15]   IN_a0.3 models 300-399: step 801/2000, train NLL per token 1.9571
+[17:33:20]   IN_a0.3 models 300-399: step 1201/2000, train NLL per token 1.9321
+[17:33:25]   IN_a0.3 models 300-399: step 1601/2000, train NLL per token 1.9161
+[17:33:30]   IN_a0.3 models 300-399: step 2000/2000, train NLL per token 1.9092
+[17:33:32] fit: KL(target || model) in nats per sequence (target Q for OUT, M_alpha for IN); kl_q = KL(Q || model), kl_p = KL(P || model)
+         kl_target            kl_q            kl_p        
+              mean     std    mean     std    mean     std
+world                                                     
+IN_a0.05    1.2585  0.0415  1.2545  0.0416  1.8376  0.0500
+IN_a0.1     1.1437  0.0378  1.1407  0.0380  1.6361  0.0462
+IN_a0.2     0.9273  0.0316  0.9391  0.0324  1.2799  0.0364
+IN_a0.3     0.7340  0.0241  0.7732  0.0252  0.9845  0.0280
+OUT         1.3765  0.0449  1.3765  0.0449  2.0617  0.0569
+[17:33:32] results
+ alpha    q     lb  adv_ideal     ub  adv_test  adv_test_lo  adv_test_hi   jhat  ideal_in_bounds  ideal_in_test_ci  test_ci_meets_bounds
+  0.05    1 0.0002     0.0371 0.0376    0.0125      -0.0935       0.1183 0.0400             True              True                  True
+  0.05    2 0.0004     0.0434 0.0532    0.0550      -0.0543       0.1633 0.0850             True              True                  True
+  0.05    4 0.0008     0.0529 0.0755    0.0225      -0.0869       0.1315 0.0800             True              True                  True
+  0.05    8 0.0016     0.0642 0.1074    0.0425      -0.0693       0.1535 0.1025             True              True                  True
+  0.05   16 0.0032     0.0941 0.1536    0.1050      -0.0069       0.2149 0.1200             True              True                  True
+  0.05   32 0.0064     0.1385 0.2223    0.1300       0.0186       0.2389 0.1650             True              True                  True
+  0.05   64 0.0127     0.2112 0.3296    0.1925       0.0813       0.3000 0.2100             True              True                  True
+  0.05  128 0.0253     0.3060 0.5143    0.1975       0.0861       0.3051 0.2450             True             False                  True
+  0.05  256 0.0499     0.4108 0.8740    0.2675       0.1596       0.3703 0.3375             True             False                  True
+  0.05  512 0.0974     0.5570 0.9717    0.4275       0.3266       0.5203 0.4725             True             False                  True
+  0.05 1024 0.1852     0.7145 0.9984    0.5425       0.4489       0.6257 0.5725             True             False                  True
+  0.05 2048 0.3361     0.8755 1.0000    0.6500       0.5669       0.7205 0.7325             True             False                  True
+  0.05 4096 0.5593     0.9673 1.0000    0.7250       0.6500       0.7858 0.8275             True             False                  True
+  0.10    1 0.0008     0.0579 0.0752    0.0575      -0.0506       0.1645 0.0750             True              True                  True
+  0.10    2 0.0016     0.0704 0.1069    0.0650      -0.0445       0.1733 0.1025             True              True                  True
+  0.10    4 0.0032     0.0980 0.1530    0.1275       0.0157       0.2369 0.1625             True              True                  True
+  0.10    8 0.0064     0.1297 0.2213    0.1425       0.0299       0.2524 0.1600             True              True                  True
+  0.10   16 0.0127     0.1913 0.3280    0.1800       0.0679       0.2887 0.2325             True              True                  True
+  0.10   32 0.0253     0.2722 0.5112    0.2825       0.1724       0.3873 0.3150             True              True                  True
+  0.10   64 0.0500     0.3938 0.8724    0.3475       0.2400       0.4484 0.3925             True              True                  True
+  0.10  128 0.0974     0.5365 0.9710    0.4250       0.3205       0.5215 0.4625             True             False                  True
+  0.10  256 0.1853     0.6955 0.9984    0.5850       0.4900       0.6688 0.6225             True             False                  True
+  0.10  512 0.3363     0.8471 1.0000    0.7225       0.6413       0.7898 0.7650             True             False                  True
+  0.10 1024 0.5595     0.9590 1.0000    0.8475       0.7834       0.8949 0.8875             True             False                  True
+  0.10 2048 0.8060     0.9964 1.0000    0.9225       0.8763       0.9497 0.9700             True             False                  True
+  0.10 4096 0.9624     1.0000 1.0000    0.9550       0.9150       0.9751 0.9975             True             False                  True
+  0.20    1 0.0032     0.0977 0.1504    0.0725      -0.0362       0.1798 0.1025             True              True                  True
+  0.20    2 0.0064     0.1308 0.2174    0.1300       0.0191       0.2385 0.1550             True              True                  True
+  0.20    4 0.0128     0.1825 0.3217    0.1700       0.0586       0.2782 0.2125             True              True                  True
+  0.20    8 0.0254     0.2470 0.4998    0.2450       0.1334       0.3519 0.2650             True              True                  True
+  0.20   16 0.0501     0.3549 0.8656    0.3725       0.2648       0.4731 0.3875             True              True                  True
+  0.20   32 0.0976     0.4873 0.9682    0.5100       0.4074       0.6029 0.5400             True              True                  True
+  0.20   64 0.1857     0.6594 0.9980    0.6250       0.5302       0.7079 0.6550             True              True                  True
+  0.20  128 0.3370     0.8230 1.0000    0.7775       0.6985       0.8415 0.7800             True              True                  True
+  0.20  256 0.5604     0.9365 1.0000    0.8775       0.8159       0.9218 0.9000             True             False                  True
+  0.20  512 0.8067     0.9918 1.0000    0.9625       0.9206       0.9847 0.9875             True             False                  True
+  0.20 1024 0.9626     0.9996 1.0000    0.9925       0.9640       0.9996 0.9975             True             False                  True
+  0.20 2048 0.9986     1.0000 1.0000    1.0000       0.9782       1.0000 1.0000             True              True                  True
+  0.20 4096 1.0000     1.0000 1.0000    1.0000       0.9782       1.0000 1.0000             True              True                  True
+  0.30    1 0.0072     0.1389 0.2256    0.1300       0.0195       0.2380 0.1625             True              True                  True
+  0.30    2 0.0144     0.1883 0.3349    0.1800       0.0686       0.2880 0.2250             True              True                  True
+  0.30    4 0.0286     0.2665 0.5240    0.2600       0.1488       0.3662 0.2850             True              True                  True
+  0.30    8 0.0564     0.3554 0.8791    0.3550       0.2460       0.4573 0.3700             True              True                  True
+  0.30   16 0.1096     0.4948 0.9739    0.5050       0.4030       0.5974 0.5250             True              True                  True
+  0.30   32 0.2071     0.6533 0.9987    0.6275       0.5334       0.7097 0.6500             True              True                  True
+  0.30   64 0.3713     0.8298 1.0000    0.7875       0.7089       0.8510 0.8050             True              True                  True
+  0.30  128 0.6048     0.9470 1.0000    0.9050       0.8469       0.9453 0.9250             True             False                  True
+  0.30  256 0.8438     0.9909 1.0000    0.9825       0.9490       0.9953 0.9925             True              True                  True
+  0.30  512 0.9756     0.9997 1.0000    1.0000       0.9782       1.0000 1.0000             True              True                  True
+  0.30 1024 0.9994     1.0000 1.0000    1.0000       0.9782       1.0000 1.0000             True              True                  True
+  0.30 2048 1.0000     1.0000 1.0000    1.0000       0.9782       1.0000 1.0000             True              True                  True
+  0.30 4096 1.0000     1.0000 1.0000    1.0000       0.9782       1.0000 1.0000             True              True                  True
+[17:33:32] done in 9.9 min -> Stage_prop1/results_s2000
