@@ -46,7 +46,7 @@ Notebook settings: **Accelerator: GPU T4**, **Internet: on**. Run the commands i
 !bash run_kaggle.sh S2 SEEDS="5 6 7 8 9" S2_NULL_SEEDS=  # session B: seeds 5-9 (a new session)
 ```
 - **Smoke run (~15–20 min):** 4 users per class and 60 steps. It prints the measured training estimate (`SMOKE speed ...`) and the S_cat estimate (`S_cat SMOKE: ... min per model`).
-- **Outputs:** `/kaggle/working/outputs/S2_<time>.zip`: the run outputs plus the per-seed score and S_cat tables from `ckpt/`, without model weights. Download it and extract it into `Stage2/results/<session>/`.
+- **Outputs:** `/kaggle/working/outputs/S2_<time>.zip`: the run outputs plus the per-seed score and S_cat tables from `ckpt/`, without model weights. Download it and extract it into `results/enron/Stage2/<session>/`.
 - **Checkpoints:** `ckpt/S2/<run>_s<seed>/`. `best/` is kept in fp32, so S_cat uses the exact weights behind the score table: about 500 MB per model, about 3 GB per session.
 - **Time limit:** the script stops itself before the budget runs out (exit 75). To resume: Save Version, attach the output as an input, and rerun the same command. Finished seeds and S_cat tables are skipped.
 

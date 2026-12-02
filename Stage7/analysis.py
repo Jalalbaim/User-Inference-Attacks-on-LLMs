@@ -36,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path[:0] = [ROOT]
 from common import certificates as C   # noqa: E402
+from common import paths as P          # noqa: E402
 from common.stage2_link import stage2  # noqa: E402
 S2 = stage2()
 
@@ -173,7 +174,7 @@ def summarize(bd):
 # Score tables: results/ckpt/S7/dp<eps>_s<seed>/scores.csv.gz (smoke excluded). Members are Stage 2's main-run
 # members for the same seed, so "non-DP" = Stage 2's main run for those seeds (best-epoch model, no clipping).
 # T-hat and the aggregator are computed with Stage 2's code on the same m-doc subsets (common.draws.subset_frame).
-RESULTS = os.path.join(HERE, "results")
+RESULTS = P.results_dir("Stage7", "DP_stage7")   # 7b (all weights); was Stage7/results until 2026-12-02
 ORDER = ["ε=1", "ε=2", "ε=4", "ε=8", "clip only", "non-DP"]
 
 
@@ -263,7 +264,7 @@ def nondp_utility():
     import glob
     import json
     rows = []
-    for f in glob.glob(os.path.join(ROOT, "Stage2", "results", "**", "history_main_s*.json"), recursive=True):
+    for f in glob.glob(os.path.join(P.results_dir("Stage2"), "**", "history_main_s*.json"), recursive=True):
         h = json.load(open(f))
         e = {x["epoch"]: x for x in h["hist"]}[h["best"]["epoch"]]
         rows.append({"seed": int(os.path.basename(f)[14:-5]), "best_epoch": h["best"]["epoch"],
@@ -272,9 +273,9 @@ def nondp_utility():
 
 
 # ====================================================================== 7c: DP-LoRA + canary users
-# Results of S7 with S7_PART=7c unzipped into Stage7/results/DP_LORA_v2/ (ckpt/S7/lora_*_s*/...).
+# Results of S7 with S7_PART=7c unzipped into results/<dataset>/Stage7/DP_LORA_v2/ (ckpt/S7/lora_*_s*/...).
 # results/DP_LORA holds the invalid 2026-11-29 run (500 template canaries, lr 3e-4); pass results= to read it.
-RESULTS_C = os.path.join(HERE, "results", "DP_LORA_v2")
+RESULTS_C = P.results_dir("Stage7", "DP_LORA_v2")
 K_GRID_C = (10, 20, 30, 50, 70, 100)              # 100 canaries: up to 100 guesses (k > n is never usable)
 GRID_C = [(r, k) for r in RULES for k in K_GRID_C]  # re-registered 2026-11-30 before the v2 run; |GRID_C| = 12, Bonferroni
 

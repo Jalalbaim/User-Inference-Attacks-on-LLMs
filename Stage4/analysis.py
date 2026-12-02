@@ -84,7 +84,8 @@ def rank_corr(det):
 # Members of seed s are the SAME users as Stage 2's main run of seed s (checked: labels identical), each trained on only
 # c docs (nested per-user permutation). Stage 2's uncapped main run is the c = inf point, so every comparison is paired
 # by seed and by user. All 175 users are scored on the same 32 held-out docs, with the same m-doc subsets (common.draws).
-CAPS_DIR = os.path.join(HERE, "Stage4b")
+from common import paths as P  # noqa: E402
+CAPS_DIR = P.results_dir("Stage4", "Stage4b")   # was Stage4/Stage4b until 2026-12-02
 CAPS = (10, 25, 50, 100)
 INF = 10**6   # c = inf (Stage 2, uncapped) in numeric columns
 

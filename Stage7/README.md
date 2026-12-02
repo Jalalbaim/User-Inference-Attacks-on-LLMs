@@ -84,7 +84,7 @@ One test per model (draw 0). The null run and the aggregator use EVAL users only
   - all of `ckpt/S7` (per-model score tables, histories, DONE markers, reference scores, resume state);
   - weights too, if `S7_KEEP_WEIGHTS=1`.
 
-  Extract it into `Stage7/results/`.
+  Extract it into `results/enron/Stage7/`.
 
 **Analysis code** (`analysis.py`, 7b part): `load_dp`, `dp_user_values` (cached in `results/_user_values_dp.csv.gz`), `with_nondp`, `dp_metrics`, `dp_eps_bounds`, `dp_utility`, `nondp_utility`. The m-doc subsets come from `common.draws.subset_frame`, which Stage 4 also uses now.
 
@@ -138,7 +138,7 @@ One test per model (draw 0). The null run and the aggregator use EVAL users only
 ```
 To resume, Save Version, attach that version's output as an input, and run the same command. Finished models are skipped.
 
-**Analysis** (`analysis.py`, 7c section): unzip the results into `Stage7/results_7c/`. The functions are `load_lora`, `lora_user_values` (real users, Stage 2's statistics), `canary_values`, `canary_bounds` (AUROC, DKW, ε_TV, one-run ε over a 14-pair grid with k up to 500, Bonferroni) and `lora_utility`.
+**Analysis** (`analysis.py`, 7c section): unzip the results into `results/enron/Stage7/DP_LORA_v2/`. The functions are `load_lora`, `lora_user_values` (real users, Stage 2's statistics), `canary_values`, `canary_bounds` (AUROC, DKW, ε_TV, one-run ε over a 14-pair grid with k up to 500, Bonferroni) and `lora_utility`.
 
 ### 7c diagnostics (`S7_PART=diag`, no DP): RUN 2026-11-30 (results/non_DP)
 These runs check whether the setup can learn at all before any DP rerun. All settings are non-DP (`S7D_EPS="nodp"`). Every other setting is 7c's (q, T, C, LoRA, batch).
@@ -162,5 +162,5 @@ These runs check whether the setup can learn at all before any DP rerun. All set
   | B lr 1e-3 | 3.284→3.219 | 3.416 | 0.61 | **1.00** (0.58, n 48/52) | 6.98 / 10.77 |
 
   The setup can learn without DP. lr 1e-3 is best in both A and B, but the earlier eps=8 probe found it diverging. Even 100 canaries take learning capacity from the real users.
-- **7c v2 (READY 2026-11-30):** `config.env` now defaults to lr 1e-3, 100 `secret` canaries, ε 1/2/4/8, clip-only, non-DP, seeds 0–2. The one-run grid was re-registered for 100 canaries: k ∈ {10, 20, 30, 50, 70, 100} × sym/top (12 pairs, Bonferroni). Unzip the results to `Stage7/results/DP_LORA_v2`; this is `analysis.RESULTS_C`.
+- **7c v2 (READY 2026-11-30):** `config.env` now defaults to lr 1e-3, 100 `secret` canaries, ε 1/2/4/8, clip-only, non-DP, seeds 0–2. The one-run grid was re-registered for 100 canaries: k ∈ {10, 20, 30, 50, 70, 100} × sym/top (12 pairs, Bonferroni). Unzip the results to `results/enron/Stage7/DP_LORA_v2`; this is `analysis.RESULTS_C`.
 - **7c v2 RUN 2026-11-30 (results/DP_LORA_v2, 18 models, 3 h 53 min, exit 0).** Means over 3 seeds:  | setting | member val gain | canary AUROC | canary DKW cert | canary one-run ε (Bonferroni) | real AUROC (T̂, all, m=32) |  |---|---|---|---|---|---|  | ε=1 | 0.009 | 0.47 | <0 | 0 | 0.53 |  | ε=2 | 0.017 | 0.53 | <0 | 0 | 0.54 |  | ε=4 | 0.034 | 0.51 | <0 | 0 | 0.53 |  | ε=8 | 0.057 | 0.49 | <0 | 0 | 0.52 |  | clip only | 0.223 | 0.95 | 0.36 | 1.87 | 0.66 |  | non-DP | 0.082 | 1.00 | 0.58 | 2.51 (ceiling) | 0.58 |  The ceiling is 2.51: a perfect separation of 100 canaries (sym70:70) certifies no more than that. Without clipping, the canaries dominate training (median gradient norm about 4.8 vs 0.75 for real users), which is why non-DP real-user AUROC is below clip-only.

@@ -36,7 +36,7 @@
 ```
 - **Smoke run** (about 10 min): prints `SMOKE speed ... about X h of training` per cap.
 - **Full run:** about 25–35 min per seed for all 4 caps, about 5–6 h for 10 seeds (budget 11.5 h). If the budget runs out, the script stops itself (exit 75). Save Version, attach the output, and rerun the same command; finished models are skipped.
-- **Download:** `/kaggle/working/outputs/S4_<time>.zip` (score tables and histories, no weights). Extracted into `Stage4/stage4b/`: the score tables in `ckpt/S4/cap<c>_s<seed>/` are the input; `ckpt/S4/smoke/` is the smoke run and is ignored.
+- **Download:** `/kaggle/working/outputs/S4_<time>.zip` (score tables and histories, no weights). Extracted into `results/enron/Stage4/Stage4b/`: the score tables in `ckpt/S4/cap<c>_s<seed>/` are the input; `ckpt/S4/smoke/` is the smoke run and is ignored.
 
 **4b analysis code** (`analysis.py`): `load_caps`, `cap_user_values` (cached in `Stage4b/_user_values_caps.csv.gz`), `with_uncapped`, `cap_metrics`, `cap_summary`, `paired_cap_bootstrap`, `load_cap_histories`. Checked: labels identical to Stage 2, k_u = c for members, and Stage 2's seed 0 recomputed through this path matches exactly.
 

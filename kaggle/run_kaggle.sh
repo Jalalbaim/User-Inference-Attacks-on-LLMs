@@ -2,17 +2,17 @@
 # Entry point. From a Kaggle notebook cell:
 #   !curl -sSLO https://raw.githubusercontent.com/Jalalbaim/User-Inference-Attacks-on-LLMs/master/kaggle/run_kaggle.sh && bash run_kaggle.sh S0
 #   !bash run_kaggle.sh S2 SEEDS="0 1 2" MAX_HOURS=11      # KEY=VALUE pairs override StageN/config.env
-# Ids: S0..S7 (= folders Stage0..Stage7); "Stage3", "s3" and "3" also work.
+# Ids: S0..S8 (= folders Stage0..Stage8; S8 = Reddit data prep); "Stage3", "s3" and "3" also work.
 #
 # Env knobs: REPO_URL, REPO_REF (branch/tag/commit, default master), GITHUB_TOKEN (private repo;
 # also read from the Kaggle secret GITHUB_TOKEN), UIA_REPO_DIR (where to clone, default /tmp/uia_repo).
 set -euo pipefail
 
 ID_RAW="${1:-}"
-[ -n "$ID_RAW" ] || { echo "usage: bash run_kaggle.sh S<0-7> [KEY=VALUE ...]" >&2; exit 2; }
+[ -n "$ID_RAW" ] || { echo "usage: bash run_kaggle.sh S<0-8> [KEY=VALUE ...]" >&2; exit 2; }
 shift
 N="$(printf '%s' "$ID_RAW" | sed -E 's/^([Ss]tage|[Ss])?//')"
-[[ "$N" =~ ^[0-7]$ ]] || { echo "unknown experiment id '$ID_RAW' (expected S0..S7)" >&2; exit 2; }
+[[ "$N" =~ ^[0-8]$ ]] || { echo "unknown experiment id '$ID_RAW' (expected S0..S8)" >&2; exit 2; }
 
 REPO_URL="${REPO_URL:-https://github.com/Jalalbaim/User-Inference-Attacks-on-LLMs.git}"
 REPO_REF="${REPO_REF:-master}"

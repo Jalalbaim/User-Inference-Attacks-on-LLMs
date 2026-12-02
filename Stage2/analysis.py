@@ -27,6 +27,7 @@ ROOT = os.path.dirname(HERE)
 sys.path[:0] = [ROOT]
 from common import certificates as C   # noqa: E402
 from common import draws as DR         # noqa: E402
+from common import paths as P          # noqa: E402
 
 HEADLINE = {"stat": "T", "m": 32, "eta": 0.05, "run": "main", "seed": 1, "users": "all"}
 FEATURES = ["mean", "sd", "min", "max", "q10", "q25", "q50", "q75", "q90", "mean_logp_theta", "mean_logp_ref"]
@@ -192,9 +193,9 @@ def user_values(sc, cat, runs_seeds=None, texts=None, blind=True):
 
 
 def cached_user_values(results_dir=None, with_blind=False):
-    """user_values for every model under Stage2/results, cached as <results>/_user_values[_blind].csv.gz.
+    """user_values for every model under results/<dataset>/Stage2, cached as <results>/_user_values[_blind].csv.gz.
     Used by the post-processing stages (3, 4a, 6). Delete the cache after adding new result archives."""
-    results_dir = results_dir or os.path.join(HERE, "results")
+    results_dir = results_dir or P.results_dir("Stage2")
     path = os.path.join(results_dir, "_user_values_blind.csv.gz" if with_blind else "_user_values.csv.gz")
     if os.path.exists(path):
         return _read(path)

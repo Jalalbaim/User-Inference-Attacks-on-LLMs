@@ -52,11 +52,14 @@ def main():
     ap.add_argument("--seeds", type=int, default=10, help="coin-flip seeds 0..seeds-1")
     ap.add_argument("--doc-seed", type=int, default=0, help="seed of the per-user document split")
     ap.add_argument("--half-seed", type=int, default=0, help="seed of the FIT/EVAL partition")
+    ap.add_argument("--src", default=SRC, help="docs.jsonl.gz of step 1 (default: Enron; Reddit reuses this script)")
+    ap.add_argument("--out", default=OUT, help="output folder (default: Enron's splits)")
     a = ap.parse_args()
-    os.makedirs(OUT, exist_ok=True)
+    src, out = a.src, a.out
+    os.makedirs(out, exist_ok=True)
 
     docs = collections.defaultdict(list)
-    with gzip.open(SRC, "rt", encoding="utf-8") as f:
+    with gzip.open(src, "rt", encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
             docs[r["user"]].append(r)
@@ -91,7 +94,7 @@ def main():
     # 4. summary and checks
     text_of = {r["path"]: norm(r["text"]) for u in users for r in docs[u]}
     summ = collections.OrderedDict()
-    summ["params"] = vars(a)
+    summ["params"] = {k: v for k, v in vars(a).items() if k not in ("src", "out")}   # Enron summary unchanged
     summ["users"] = len(users)
     summ["docs"] = len(paths)
     summ["docs_by_role"] = dict(collections.Counter(role.values()))
@@ -124,17 +127,17 @@ def main():
     summ["per_seed"] = per_seed
 
     # outputs
-    with gzip.open(os.path.join(OUT, "docs.jsonl.gz"), "wt", encoding="utf-8") as f:
+    with gzip.open(os.path.join(out, "docs.jsonl.gz"), "wt", encoding="utf-8") as f:
         for u in users:
             for r in sorted(docs[u], key=lambda r: r["path"]):
                 f.write(json.dumps({"doc_id": r["path"], "user": u, "role": role[r["path"]],
                                     "date": r["date"], "address": r["address"], "text": r["text"]}) + "\n")
     cols = ["user", "n_docs", "n_heldout", "n_val", "n_train", "half"] + [f"b_s{s}" for s in range(a.seeds)]
-    with open(os.path.join(OUT, "users.csv"), "w", newline="", encoding="utf-8") as f:
+    with open(os.path.join(out, "users.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         w.writerows(rows[u] for u in users)
-    with open(os.path.join(OUT, "summary.json"), "w") as f:
+    with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(summ, f, indent=1)
     print(json.dumps({k: v for k, v in summ.items() if k != "per_seed"}, indent=1))
     print("seed members/non  FIT m/n  EVAL m/n  train_docs  alpha max  leak docs (users)")
@@ -142,7 +145,7 @@ def main():
         print(f"{p['seed']:>4} {p['members']:>4}/{p['nonmembers']:<4} {p['members_FIT']:>3}/{p['nonmembers_FIT']:<3}"
               f" {p['members_EVAL']:>4}/{p['nonmembers_EVAL']:<4} {p['train_docs']:>9}  {p['alpha_min_med_max'][2]:.3f}"
               f"     {p['nonmember_heldout_docs_verbatim_in_member_train']} ({p['nonmember_users_affected']})")
-    print(f"wrote {OUT}")
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ Each replicate draws n users per class iid from the population's member / non-me
 certificates. Coverage = share of replicates with certificate <= population J (target >= 1 - eta).
 Also checks the deterministic inequality AUROC <= 1 - (1-J)^2/2 on every population.
 
-Run (repo root):  python Stage3/prop2iii_coverage.py      (CPU, about 2 min) -> Stage3/results/prop2iii_coverage.csv
+Run (repo root):  python Stage3/prop2iii_coverage.py      (CPU, about 2 min) -> results/<dataset>/Stage3/prop2iii_coverage.csv
 """
 from __future__ import annotations
 
@@ -24,11 +24,12 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from common import certificates as C   # noqa: E402
+from common import paths as P          # noqa: E402
 
 ETA = 0.05
 REPS = 5000
 NS = (25, 50, 88, 175)
-OUT = os.path.join(ROOT, "Stage3", "results", "prop2iii_coverage.csv")
+OUT = P.results_dir("Stage3", "prop2iii_coverage.csv")
 
 
 def pop_auroc_j(s1, s0):
@@ -44,13 +45,13 @@ def cert_iii(a_hat, n1, n0, eta=ETA):
 
 
 def populations():
-    uv = pd.read_csv(os.path.join(ROOT, "Stage2", "results", "_user_values.csv.gz"),
+    uv = pd.read_csv(P.results_dir("Stage2", "_user_values.csv.gz"),
                      keep_default_na=False, na_values=[""])
     u = uv[(uv.run == "main") & (uv.draw == 0)]
     for m in (1, 4, 32):
         g = u[u.m == m]
         yield f"Stage2 T-hat m={m} (10 seeds)", g.loc[g.b == 1, "T"].to_numpy(float), g.loc[g.b == 0, "T"].to_numpy(float)
-    res = os.path.join(ROOT, "Stage7", "results", "DP_LORA_v2")
+    res = P.results_dir("Stage7", "DP_LORA_v2")
     if os.path.isdir(res):
         sys.path.insert(0, os.path.join(ROOT, "Stage7"))
         import analysis as A7
