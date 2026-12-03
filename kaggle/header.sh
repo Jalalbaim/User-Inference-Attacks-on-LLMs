@@ -26,6 +26,13 @@ for _kv in "${UIA_OVERRIDES[@]+"${UIA_OVERRIDES[@]}"}"; do
 done
 set +a
 
+# ---------- dataset (UIA_DATASET=reddit on the command line; default enron) ----------
+# A non-Enron run gets its own id (S2_reddit, ...), so its outputs, checkpoints, reference-score cache,
+# zip and resume folder never mix with the Enron ones.
+export UIA_DATASET="${UIA_DATASET:-enron}"
+[ "$UIA_DATASET" = enron ] || UIA_ID="${UIA_ID}_${UIA_DATASET}"
+export UIA_ID
+
 export UIA_RUN_TAG="${UIA_ID}_$(date -u +%Y%m%dT%H%M%SZ)"
 export UIA_OUT_DIR="$UIA_WORK/outputs/$UIA_RUN_TAG"
 export UIA_CKPT_DIR="${UIA_CKPT_DIR:-$UIA_WORK/ckpt/$UIA_ID}"
@@ -56,7 +63,7 @@ export UIA_TIME_LEFT=$(( UIA_DEADLINE - $(date +%s) ))
 echo "=================================================================="
 echo " UIA experiment ${UIA_ID}: ${STAGE_TITLE:-Stage ${UIA_STAGE}}"
 echo " commit ${UIA_GIT_COMMIT} | run ${UIA_RUN_TAG} | kaggle=${UIA_ON_KAGGLE}"
-echo " seeds: ${UIA_SEEDS} | eta: ${UIA_ETA} | GPU needed: ${NEEDS_GPU:-0}"
+echo " dataset: ${UIA_DATASET} | seeds: ${UIA_SEEDS} | eta: ${UIA_ETA} | GPU needed: ${NEEDS_GPU:-0}"
 echo " estimated runtime: ${EST_RUNTIME:-unknown} | hard budget: ${MAX_HOURS:-11.5} h"
 echo " outputs: ${UIA_OUT_DIR}"
 echo " checkpoints: ${UIA_CKPT_DIR}"

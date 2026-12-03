@@ -50,11 +50,12 @@ _used=$(du -sm "$UIA_WORK" 2>/dev/null | cut -f1 || echo 0)
 #   ckpt/<ID>/        everything: score tables, histories, DONE markers, reference scores, resume state
 # Model weights (.safetensors/.bin/.pt/...) are included only with ZIP_WEIGHTS=1; otherwise they are listed as skipped.
 "$PYTHON" - "$UIA_WORK/outputs" "$UIA_ID" "${UIA_CKPT_DIR:-}" "$UIA_ZIP" "${ZIP_WEIGHTS:-0}" <<'__UIA_ZIP__' 2>&1 | tee -a "$UIA_LOG" || true
-import glob, os, sys, zipfile
+import glob, os, re, sys, zipfile
 outs, uid, ckpt, dst, zw = sys.argv[1:6]
 WEIGHTS = (".safetensors", ".bin", ".pt", ".pth", ".ckpt")
+own = re.compile(re.escape(uid) + r"_\d{8}T\d{6}Z$")   # S2_<time> only, never S2_reddit_<time>
 tops = [(d, os.path.join("outputs", os.path.basename(d))) for d in sorted(glob.glob(os.path.join(outs, uid + "_*")))
-        if os.path.isdir(d)]
+        if os.path.isdir(d) and own.match(os.path.basename(d))]
 if ckpt and os.path.isdir(ckpt):
     tops.append((ckpt, os.path.join("ckpt", uid)))
 n, skipped, skipped_mb = 0, 0, 0.0

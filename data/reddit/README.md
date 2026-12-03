@@ -43,6 +43,22 @@ These sit in the Kaggle zip under `outputs/S8_<time>/reddit/`; unzip them to `da
 
 Kaggle needs Internet on; no GPU is needed.
 
+## Built (2026-12-02, full run, 1 h 28 min)
+
+- **Size:** 1,500 users and 497,627 comments; 48,000 held-out comments (32 per user); FIT 750 and EVAL 750.
+- **Members:** about 740 per seed, with about 208k training comments per seed.
+- **Tokens:** median 27 per comment; mean 40 after the 128 cap (Enron: 52 and 63).
+- **Split hash:** `splits/docs.jsonl.gz` sha256 `02ff6af5…7a` (`common/enron_data.SPLITS_SHA256["reddit"]`).
+- **Leak check:** for every seed, no held-out comment of a non-member appears word for word in a member's training data.
+- **Local copy:** `data/processed/reddit/`. The run logs are in `results/reddit/Stage8/{full,smoke}/`.
+
+## Using it (any stage, same recipe as Enron)
+
+1. **Upload the data (once).** Upload `data/processed/reddit/splits/` (`docs.jsonl.gz`, `users.csv`, `summary.json`) as a **private** Kaggle dataset, and attach it to the notebook. The loader searches `/kaggle/input` for a `docs.jsonl.gz` with this hash, so the dataset's name does not matter. The data is git-ignored, so it never reaches the public repo.
+2. **Select the dataset.** Add `UIA_DATASET=reddit` to the run, for example `bash run_kaggle.sh S2 UIA_DATASET=reddit ...`.
+   - The run id becomes `S2_reddit`, so its outputs, checkpoints, reference-score cache and zip never mix with Enron's.
+   - Unzip the results into `results/reddit/<Stage>/`. The analyses read them with `UIA_DATASET=reddit`.
+
 ## Notes
 
 - **Not in the Pile (to verify before the paper):** the Pile's OpenWebText2 consists of web pages *linked from* Reddit, not comments. If that holds, GPT-Neo has not seen this data in pretraining, unlike Enron.
