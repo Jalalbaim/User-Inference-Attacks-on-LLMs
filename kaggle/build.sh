@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build.sh <stage number 0-7> <output script>
+# build.sh <stage number 0-9> <output script>
 # Assembles ONE self-contained bash script:
 #   preamble (ids, commit, overrides)  ->  repo code embedded as base64 tar.gz  ->  header.sh
 #   ->  Stage<N>/run.sh under a time-budget timeout  ->  footer.sh (always runs)
