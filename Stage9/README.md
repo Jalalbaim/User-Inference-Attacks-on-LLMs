@@ -1,6 +1,6 @@
 # Stage 9: generation-only audit on GPT-Neo (external auditor)
 
-**Status:** READY 2026-12-02. Code tested locally: sampling on CPU and GPU, resume, and the analysis on fake samples. The real run on Kaggle is pending.
+**Status: RUN on Enron (Kaggle, 2026-12-03, 3 h 40 min; seeds 0-2), analysed 2026-12-04.** Results: `results/enron/Stage9/gen_audit.csv`; fig7 panel c. At q = 32,768: attribution-count AUROC 0.84 (0.82-0.86), DKW certificate 0.28 (0.23-0.31), vs likelihood T-hat m = 32: 0.86 and 0.29 on the same models. Placebo: AUROC 0.49, certificate < 0. The smoke run is in `results/enron/Stage9/smoke/`.
 
 ## Purpose
 This stage gives panel c of Definition 4's figure on a real LLM; until now that panel used only the synthetic Prop. 1 experiment. The auditor is the **external auditor** of Table 1 in the draft:
@@ -32,3 +32,12 @@ The labels come from the random user split, so every statistic gives a valid low
 
 ## Analysis (local)
 Unzip the archive into `results/enron/Stage9/`, then run `python Stage9/analysis.py`. It writes `results/enron/Stage9/gen_audit.csv` (about 1 min on CPU).
+
+## Reddit (agreed 2026-12-04)
+- **Models:** the Stage 2 Reddit models, main seeds 0 and 1. They are reused, not retrained.
+- **q = 131,072:** with 1,500 users, 32,768 samples would give only about 22 per user. The analysis grid now goes up to 131,072. The soft-attribution sums are kept only at the grid points, so memory stays small.
+```
+!bash run_kaggle.sh S9 UIA_DATASET=reddit SEEDS="0 1" S9_Q=131072 RESUME_FROM=/kaggle/input/notebooks/mohamedjalalbaim/uia-reddit-neo/ckpt/S2_reddit
+```
+- **Runtime:** about 2 h on a T4 (3 models × about 38 min). Training is skipped because `main_s0` and `main_s1` are `DONE`.
+- **Analysis:** unzip into `results/reddit/Stage9/`, then run `UIA_DATASET=reddit python Stage9/analysis.py`.

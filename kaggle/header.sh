@@ -91,7 +91,7 @@ fi
 if [ -z "$(ls -A "$UIA_CKPT_DIR" 2>/dev/null)" ]; then
     _src="${RESUME_FROM:-}"
     if [ -z "$_src" ] && [ -d /kaggle/input ]; then
-        _src="$(find /kaggle/input -maxdepth 4 -type d -path "*/ckpt/${UIA_ID}" 2>/dev/null | head -1 || true)"
+        _src="$(find /kaggle/input -maxdepth 10 -type d -path "*/ckpt/${UIA_ID}" 2>/dev/null | head -1 || true)"
     fi
     if [ -n "$_src" ] && [ -d "$_src" ]; then
         echo "[header] resuming: copying checkpoints from $_src" | tee -a "$UIA_LOG"

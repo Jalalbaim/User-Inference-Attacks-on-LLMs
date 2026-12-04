@@ -39,7 +39,7 @@ from common import paths as P          # noqa: E402
 
 ETA = 0.05
 TAU = 0.02
-Q_GRID = (64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768)
+Q_GRID = (64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072)   # Reddit: q up to 131,072
 RESULTS = P.results_dir("Stage9")
 
 
@@ -76,10 +76,12 @@ def profiles(by_user):
     return vec, users, normalize(prof)
 
 
-def per_sample(vec, prof, samples, chunk=4096):
-    """For every sample: index of the nearest user, and the softmax weights over users (soft attribution)."""
+def per_sample(vec, prof, samples, q_grid=None, chunk=4096):
+    """Nearest user per sample, and the soft-attribution sums over the first q samples for every q in q_grid
+    (cumulative, so memory stays O(users * len(q_grid)) even at q = 131,072 and 1,500 users)."""
     from sklearn.preprocessing import normalize
-    near, soft = [], []
+    q_grid = sorted(q for q in (q_grid or Q_GRID) if q <= len(samples))
+    near, soft_at, run = [], {}, np.zeros(prof.shape[0])
     for i in range(0, len(samples), chunk):
         G = normalize(vec.transform(samples[i:i + chunk]))
         S = np.asarray((G @ prof.T))
@@ -90,15 +92,19 @@ def per_sample(vec, prof, samples, chunk=4096):
         w = z / z.sum(1, keepdims=True)
         w[empty] = 0
         near.append(a)
-        soft.append(w)
-    return np.concatenate(near), np.vstack(soft)
+        cw = np.cumsum(w, axis=0)
+        for q in q_grid:
+            if i < q <= i + len(w):
+                soft_at[q] = run + cw[q - i - 1]
+        run = run + cw[-1]
+    return np.concatenate(near), soft_at
 
 
-def stats_by_q(near, soft, n_users, q_grid=Q_GRID):
+def stats_by_q(near, soft_at, n_users, q_grid=Q_GRID):
     out = {}
     for q in [q for q in q_grid if q <= len(near)]:
         cnt = np.bincount(near[:q][near[:q] >= 0], minlength=n_users).astype(float)
-        out[q] = {"count": cnt, "soft": soft[:q].sum(0)}
+        out[q] = {"count": cnt, "soft": soft_at[q]}
     return out
 
 
