@@ -45,6 +45,8 @@ BETA = 0.05
 DELTAS = (0.0, 1e-5)
 STATS = {"T": "all", "S_cat": "all", "Agg": "EVAL"}
 K_GRID = (10, 20, 30, 50, 80, 120, 175)
+if P.dataset() == "reddit":     # 1,500 users: the grid pre-registered for Reddit 7a (results/reddit/Stage2/analysis)
+    K_GRID = K_GRID + (350, 700, 1500)
 RULES = ("sym", "top")
 GRID = [(r, k) for r in RULES for k in K_GRID]   # pre-registered; |GRID| = 14 for the Bonferroni correction
 EPS_MAX = 30.0
@@ -273,9 +275,13 @@ def nondp_utility():
 
 
 # ====================================================================== 7c: DP-LoRA + canary users
-# Results of S7 with S7_PART=7c unzipped into results/<dataset>/Stage7/DP_LORA_v2/ (ckpt/S7/lora_*_s*/...).
-# results/DP_LORA holds the invalid 2026-11-29 run (500 template canaries, lr 3e-4); pass results= to read it.
-RESULTS_C = P.results_dir("Stage7", "DP_LORA_v2")
+# Results of S7 with S7_PART=7c unzipped into results/<dataset>/Stage7/<folder>/ (ckpt/S7*/lora_*_s*/...):
+#   enron:  DP_LORA_v2 (ckpt/S7/). results/enron/Stage7/DP_LORA holds the invalid 2026-11-29 run (500 template
+#           canaries, lr 3e-4); pass results= to read it.
+#   reddit: DP_LORA (ckpt/S7_reddit/: the run id gets the _reddit suffix). Every session's zip unzips into it.
+# The ckpt folder is matched as S7* (S7 or S7_<dataset>), so a results= folder of either dataset works.
+RESULTS_C = P.results_dir("Stage7", {"enron": "DP_LORA_v2"}.get(P.dataset(), "DP_LORA"))
+CKPT_C = "S7*"
 K_GRID_C = (10, 20, 30, 50, 70, 100)              # 100 canaries: up to 100 guesses (k > n is never usable)
 GRID_C = [(r, k) for r in RULES for k in K_GRID_C]  # re-registered 2026-11-30 before the v2 run; |GRID_C| = 12, Bonferroni
 
@@ -290,9 +296,9 @@ def _cat(df, col="setting"):
 
 
 def load_lora(results=RESULTS_C):
-    """All 7c score tables (real + canary held-out docs). Smoke runs (ckpt/S7/smoke/) are not matched."""
+    """All 7c score tables (real + canary held-out docs). Smoke runs (ckpt/S7*/smoke/) are not matched."""
     import glob
-    fs = sorted(glob.glob(os.path.join(results, "ckpt", "S7", "lora_*_s*", "scores.csv.gz")))
+    fs = sorted(glob.glob(os.path.join(results, "ckpt", CKPT_C, "lora_*_s*", "scores.csv.gz")))
     if not fs:
         raise FileNotFoundError(f"no 7c score tables under {results}")
     sc = pd.concat([pd.read_csv(f, keep_default_na=False, na_values=[""]) for f in fs], ignore_index=True)
@@ -356,7 +362,7 @@ def lora_utility(results=RESULTS_C):
     import glob
     import json
     rows = []
-    for f in sorted(glob.glob(os.path.join(results, "ckpt", "S7", "lora_*_s*", "history.json"))):
+    for f in sorted(glob.glob(os.path.join(results, "ckpt", CKPT_C, "lora_*_s*", "history.json"))):
         h = json.load(open(f))
         run, sd = os.path.basename(os.path.dirname(f)).rsplit("_s", 1)
         ev = {x["step"]: x for x in h["hist"]}
@@ -386,7 +392,7 @@ def diag_summary(results):
     import glob
     import json
     rows = []
-    for d in sorted(glob.glob(os.path.join(results, "ckpt", "S7", "diag", "*", "lora_*_s*"))):
+    for d in sorted(glob.glob(os.path.join(results, "ckpt", CKPT_C, "diag", "*", "lora_*_s*"))):
         if not os.path.exists(os.path.join(d, "DONE")):
             continue
         sc = pd.read_csv(os.path.join(d, "scores.csv.gz"), keep_default_na=False, na_values=[""])

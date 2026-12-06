@@ -41,3 +41,12 @@ Unzip the archive into `results/enron/Stage9/`, then run `python Stage9/analysis
 ```
 - **Runtime:** about 2 h on a T4 (3 models × about 38 min). Training is skipped because `main_s0` and `main_s1` are `DONE`.
 - **Analysis:** unzip into `results/reddit/Stage9/`, then run `UIA_DATASET=reddit python Stage9/analysis.py`.
+
+### Reddit result (RUN 2026-12-04, 2 h 0 min, seeds 0–1, q = 131,072)
+- **Null.** Count AUROC is 0.511 (0.507–0.514); the DKW certificate is negative (−0.06 / −0.08). The pretrained placebo gives 0.479. Soft attribution gives 0.495. Likelihood T̂ (m=32) on the same models: 0.628, with certificate 0.057 / 0.099.
+- **Why (`results/reddit/Stage9/diag_attribution.py`):**
+  - **Real comments can barely be attributed.** We built each user's profile from 16 of their held-out comments and attributed the other 16. The right author came first for 6.1% of comments on Reddit vs 51.9% on Enron. On Reddit the right author's median rank was 323 of 1,500.
+  - **Sample counts don't track training volume.** Spearman of count vs k_u: −0.01 for members on Reddit vs +0.34 on Enron.
+  - **The samples are generic Reddit prose.** Enron users have templates (HourAhead logs, signatures) that carry over into samples.
+- **Reading:** this attack only works if single documents identify their author. Enron meets that; Reddit doesn't. Generation-only access is not a dataset-robust audit; likelihood access is still certifiable.
+- **Unresolved:** we can't tell apart "the model doesn't reproduce the user" from "TF-IDF is too weak". A stronger authorship model would separate them, but it would be a new attack chosen after seeing the results, so it would be exploratory.

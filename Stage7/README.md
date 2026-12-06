@@ -164,3 +164,42 @@ These runs check whether the setup can learn at all before any DP rerun. All set
   The setup can learn without DP. lr 1e-3 is best in both A and B, but the earlier eps=8 probe found it diverging. Even 100 canaries take learning capacity from the real users.
 - **7c v2 (READY 2026-11-30):** `config.env` now defaults to lr 1e-3, 100 `secret` canaries, ε 1/2/4/8, clip-only, non-DP, seeds 0–2. The one-run grid was re-registered for 100 canaries: k ∈ {10, 20, 30, 50, 70, 100} × sym/top (12 pairs, Bonferroni). Unzip the results to `results/enron/Stage7/DP_LORA_v2`; this is `analysis.RESULTS_C`.
 - **7c v2 RUN 2026-11-30 (results/DP_LORA_v2, 18 models, 3 h 53 min, exit 0).** Means over 3 seeds:  | setting | member val gain | canary AUROC | canary DKW cert | canary one-run ε (Bonferroni) | real AUROC (T̂, all, m=32) |  |---|---|---|---|---|---|  | ε=1 | 0.009 | 0.47 | <0 | 0 | 0.53 |  | ε=2 | 0.017 | 0.53 | <0 | 0 | 0.54 |  | ε=4 | 0.034 | 0.51 | <0 | 0 | 0.53 |  | ε=8 | 0.057 | 0.49 | <0 | 0 | 0.52 |  | clip only | 0.223 | 0.95 | 0.36 | 1.87 | 0.66 |  | non-DP | 0.082 | 1.00 | 0.58 | 2.51 (ceiling) | 0.58 |  The ceiling is 2.51: a perfect separation of 100 canaries (sym70:70) certifies no more than that. Without clipping, the canaries dominate training (median gradient norm about 4.8 vs 0.75 for real users), which is why non-DP real-user AUROC is below clip-only.
+
+### 7c on Reddit (`UIA_DATASET=reddit`): READY 2026-12-06, not run yet
+Same code and the same defaults as Enron 7c v2: q = 0.5, T = 150, C = 0.1, lr 1e-3, LoRA r 8 on `q_proj`,`v_proj`, 100 `secret` canaries, ε 1/2/4/8, clip-only, non-DP, δ = 1e-5. σ depends only on (ε, δ, q, T), so it is the same as on Enron (25.0 / 13.28 / 7.19 / 4.01). Nothing in `train_lora.py` is Enron-specific: real members are Stage 2 Reddit's main-run members (coins `b_s<seed>` of `data/processed/reddit/splits/users.csv`).
+
+What differs is the size. There are about 790 members per seed (742 real + 48 canaries for seed 0; 724 + 47 for seed 1), against 130 on Enron. So each step samples about 390 users instead of 65. Noise/signal (σ√d / qn) is therefore about 6× smaller than on Enron (for example, 5.5 instead of 33.5 at ε = 8). Canaries are about 6% of the members instead of 37%.
+
+**Runtime.** Measured with the real code and model on the local RTX 3070, seed 0, ε = 1:
+
+| | Enron | Reddit |
+|---|---|---|
+| step time | 3.73 s (14 batches) | 25.2 s (79–86 batches) |
+| peak GPU memory | 6.21 GB | 6.21 GB |
+
+Scaled to the T4 with Enron's Kaggle log (4.5 s/step), Reddit takes about 30 s/step, so about 76 min of training per model. Each model also needs 3 validation passes (22,458 docs) and held-out scoring (48,400 docs). Locally these take 3.4× (scoring) and 2.2× (validation) as long as on Enron, about 5–10 min together. That gives **about 1.4–1.5 h per model, so about 8.5–9 h for the 6 settings of one seed.** The time for the reference scoring (once per session) is included. Two seeds (~17 h) do not fit in one 11.5 h session, so **run one seed per session.**
+
+**Kaggle** (GPU T4, Internet on, the private Reddit splits dataset attached; it is found by content hash). The run id is `S7_reddit`, with its own outputs, checkpoints and zip.
+```
+# optional check, ~5 min: data found, per-user gradient check, a few DP steps
+!curl -sSLO https://raw.githubusercontent.com/Jalalbaim/User-Inference-Attacks-on-LLMs/master/kaggle/run_kaggle.sh && bash run_kaggle.sh S7 UIA_DATASET=reddit S7_SMOKE=1 SEEDS="0" S7C_EPS="8 nodp"
+# session 1 (~9 h)
+!curl -sSLO https://raw.githubusercontent.com/Jalalbaim/User-Inference-Attacks-on-LLMs/master/kaggle/run_kaggle.sh && bash run_kaggle.sh S7 UIA_DATASET=reddit SEEDS="0"
+# session 2 (~9 h), a new session
+!curl -sSLO https://raw.githubusercontent.com/Jalalbaim/User-Inference-Attacks-on-LLMs/master/kaggle/run_kaggle.sh && bash run_kaggle.sh S7 UIA_DATASET=reddit SEEDS="1"
+```
+The two sessions are independent and could run at the same time. Each ends with one zip, `/kaggle/working/outputs/S7_reddit_<time>.zip`. The smoke check's "SMOKE speed ... full model about X h" line counts unpadded tokens, so on Reddit it underestimates by about 2× (padded/real tokens per step: 278K/126K). Use the table above instead.
+
+If a session stops at the budget (status `time_budget_reached`, exit 75), Save Version, attach that version's output as an input, and rerun the same command. Header finds `*/ckpt/S7_reddit`: DONE models are skipped and the interrupted one resumes from `last.pt`.
+
+**Check in the log:**
+- `dataset: reddit` in the header.
+- `splits from ...: 497627 docs, 1500 users (sha256 checked)`.
+- `lora_dp1_s0: 742 real + 48 canary members (790 users, 212589 train docs)`. For seed 1: `724 real + 47 canary members (771 users, 204064 train docs)`.
+- `check-grads ... max relative error` is below 1e-3 (smoke run only).
+- Step lines: about 30 s/step on a T4, 75–90 batches, peak about 6.2 GB.
+- `nodp` / `clip`: the canary held-out NLL "in" drops well below "out" by step 150.
+- `done in ~85 min` for each model.
+- Footer: `finished: ok`, `per-document score table: present`, and the `zip:` line.
+
+**Results:** unzip both archives into `results/reddit/Stage7/DP_LORA/`. You get `ckpt/S7_reddit/lora_*_s{0,1}/` and `outputs/S7_reddit_*/`; the reference-score cache file appears in both archives and may be overwritten. Run the analysis with `UIA_DATASET=reddit`. Then `analysis.RESULTS_C` is `results/reddit/Stage7/DP_LORA`, and the ckpt folder is matched as `S7*`. `K_GRID` (real users, `dp_eps_bounds`) becomes Reddit's 7a grid (k up to 1500, 20 pairs). The canary grid `GRID_C` stays the 12-pair grid for 100 canaries, so a perfect canary separation certifies at most ε ≈ 2.51 (one run, Bonferroni).
