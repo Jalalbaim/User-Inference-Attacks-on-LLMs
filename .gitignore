@@ -3,6 +3,8 @@ papers/
 docs/
 .venv/
 
+JeanZay/
+
 # --- Python / Jupyter caches ---
 __pycache__/
 *.pyc
@@ -23,3 +25,4 @@ data/processed/*
 !data/processed/enron/
 data/processed/enron/*
 !data/processed/enron/splits/
+

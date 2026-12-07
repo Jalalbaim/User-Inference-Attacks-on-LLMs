@@ -31,6 +31,8 @@ set +a
 # zip and resume folder never mix with the Enron ones.
 export UIA_DATASET="${UIA_DATASET:-enron}"
 [ "$UIA_DATASET" = enron ] || UIA_ID="${UIA_ID}_${UIA_DATASET}"
+# Optional run tag (UIA_TAG=c1000 -> S7_c1000): a variant of a stage with its own outputs, checkpoints and zip.
+if [ -n "${UIA_TAG:-}" ]; then UIA_ID="${UIA_ID}_${UIA_TAG}"; fi
 export UIA_ID
 
 export UIA_RUN_TAG="${UIA_ID}_$(date -u +%Y%m%dT%H%M%SZ)"

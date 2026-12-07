@@ -284,6 +284,15 @@ RESULTS_C = P.results_dir("Stage7", {"enron": "DP_LORA_v2"}.get(P.dataset(), "DP
 CKPT_C = "S7*"
 K_GRID_C = (10, 20, 30, 50, 70, 100)              # 100 canaries: up to 100 guesses (k > n is never usable)
 GRID_C = [(r, k) for r in RULES for k in K_GRID_C]  # re-registered 2026-11-30 before the v2 run; |GRID_C| = 12, Bonferroni
+# 1,000-canary run (Stage 10 phase 3, UIA_TAG=c1000): grid registered 2026-12-07, BEFORE the run; |GRID_C1000| = 24.
+K_GRID_C1000 = (10, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000)
+GRID_C1000 = [(r, k) for r in RULES for k in K_GRID_C1000]
+RESULTS_C1000 = P.results_dir("Stage7", "DP_LORA_1000c")
+
+
+def grid_c(n_canaries):
+    """Pre-registered (rule, k) grid for a run with n_canaries canaries: GRID_C up to 100, GRID_C1000 above."""
+    return GRID_C if n_canaries <= 100 else GRID_C1000
 
 
 def setting_of_c(run):
@@ -331,8 +340,9 @@ def canary_bounds(cv, eta=ETA, beta=BETA):
     """Per (setting, seed): AUROC, J-hat, DKW certificate, eps_TV (delta 0 and 1e-5) and the one-run eps (pure eps,
     Bonferroni over GRID_C; oracle = best pair post hoc, NOT valid). Canary coins: independent fair coins."""
     rows = []
-    bonf = beta / len(GRID_C)
     for (st_, sd), g in cv.groupby(["setting", "seed"], observed=True):
+        grid = grid_c(g.user.nunique())
+        bonf = beta / len(grid)
         s, b = g["T"].to_numpy(float), g["b"].to_numpy(int)
         s1, s0 = s[b == 1], s[b == 0]
         cert = C.dkw_certificate(s1, s0, eta)
@@ -341,7 +351,7 @@ def canary_bounds(cv, eta=ETA, beta=BETA):
         for d in DELTAS:
             r[f"eps_tv_d{d:g}"] = eps_from_adv(cert, d)
         best, orc = (0.0, None), (0.0, None)
-        for rule, k in GRID_C:
+        for rule, k in grid:
             gg = guesses(s, b, rule, k)
             if gg is None:
                 continue

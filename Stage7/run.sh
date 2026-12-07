@@ -16,7 +16,7 @@ if ! "$PYTHON" -c "import opacus" 2>/dev/null; then
 fi
 "$PYTHON" -c "import torch, transformers, opacus; print('[S7] torch', torch.__version__, '| transformers', transformers.__version__, '| opacus', opacus.__version__)"
 EXTRA=""
-if [ "${S7_SMOKE:-0}" = 1 ]; then EXTRA="--smoke"; fi
+if [ "${S7_SMOKE:-0}" = 1 ]; then EXTRA="--smoke --smoke-canaries ${S7_SMOKE_CANARIES:-40}"; fi
 if [ "${S7_TINY:-0}" = 1 ]; then EXTRA="$EXTRA --tiny"; fi
 case "${S7_PART:-7c}" in
 7c)
