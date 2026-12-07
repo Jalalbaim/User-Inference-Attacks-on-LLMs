@@ -34,13 +34,17 @@ diag)
     #   A_*: no canaries -> does LoRA learn the real users (real-user AUROC >> 0.5)?
     #   B_*: canaries of style "secret" -> are the secrets memorized (canary AUROC near 1)?
     echo "[S7] part diag: settings '${S7D_EPS}', runs '${S7D_RUNS}', seeds '${UIA_SEEDS}'"
+    # Optional fields 5-7 (Stage 10 phase 4): name:canaries:style:lr:rank:targets:steps (targets = comma list).
+    # Missing fields = the 7c values. A rank given here uses alpha = 2 x rank (the 7c ratio, 16 / 8).
     for R in $S7D_RUNS; do
-        IFS=: read -r NAME NCAN STYLE LR <<< "$R"
-        echo "[S7] ===== diag run $NAME: canaries $NCAN ($STYLE), lr $LR"
+        IFS=: read -r NAME NCAN STYLE LR RANK TARGETS STEPS <<< "$R"
+        ALPHA="$S7C_LORA_ALPHA"; [ -n "${RANK:-}" ] && ALPHA=$((2 * RANK))
+        RANK="${RANK:-$S7C_LORA_R}"; TARGETS="${TARGETS:-$S7C_LORA_TARGETS}"; STEPS="${STEPS:-$S7_STEPS}"
+        echo "[S7] ===== diag run $NAME: canaries $NCAN ($STYLE), lr $LR, LoRA r $RANK (alpha $ALPHA) on $TARGETS, $STEPS steps"
         # shellcheck disable=SC2086
         "$PYTHON" train_lora.py --seeds "$UIA_SEEDS" --eps "$S7D_EPS" --delta "$S7_DELTA" --q "$S7_Q" \
-            --steps "$S7_STEPS" --clip "$S7C_CLIP" --docs-per-user "$S7_DOCS_PER_USER" --lr "$LR" \
-            --lora-r "$S7C_LORA_R" --lora-alpha "$S7C_LORA_ALPHA" --lora-targets "$S7C_LORA_TARGETS" \
+            --steps "$STEPS" --clip "$S7C_CLIP" --docs-per-user "$S7_DOCS_PER_USER" --lr "$LR" \
+            --lora-r "$RANK" --lora-alpha "$ALPHA" --lora-targets "$TARGETS" \
             --canaries "$NCAN" --canary-style "$STYLE" --tokens-per-batch "$S7C_TOKENS_PER_BATCH" \
             --model "$S7_MODEL" --max-len "$S7_MAXLEN" \
             --ckpt "$UIA_CKPT_DIR/diag/$NAME" --out "$UIA_OUT_DIR/dp/diag/$NAME" $EXTRA

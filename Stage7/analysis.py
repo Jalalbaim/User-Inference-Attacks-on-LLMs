@@ -411,6 +411,8 @@ def diag_summary(results):
         T = max(ev)
         r = {"diag": os.path.basename(os.path.dirname(d)), "run": sc.run.iloc[0], "seed": int(sc.seed.iloc[0]),
              "lr": sc.lr.iloc[0], "canaries": int(sc.n_canaries.iloc[0]), "style": sc.canary_style.iloc[0],
+             "lora_r": int(sc.lora_r.iloc[0]), "lora_targets": sc.lora_targets.iloc[0], "steps": int(sc.steps.iloc[0]),
+             "n_trainable": int(sc.n_trainable.iloc[0]),
              "val_in_0": ev[0]["val_in"], "val_in_T": ev[T]["val_in"], "val_out_T": ev[T]["val_out"],
              "canary_in_T": ev[T].get("canary_in"), "canary_out_T": ev[T].get("canary_out")}
         for name, part in (("real", sc[sc.canary == 0]), ("canary", sc[sc.canary == 1])):
